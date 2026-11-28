@@ -3,14 +3,11 @@ import { aftercareSection, buildLaserZonePage, preparationSection } from "./buil
 export const bikiniPage = buildLaserZonePage({
   slug: "bikini",
   image: {
-    src: "/clinic/model-laser-bikini.webp",
-    alt: "Лазерная эпиляция бикини: модель в купальнике, вид сбоку",
-    cutout: true,
-    width: 664,
-    height: 1330,
-    focusX: 50,
-    chin: 0.5,
-    scale: 1.25
+    src: "/clinic/laser-bikini-portrait.webp",
+    alt: "Модель в чёрном купальнике с бежевым полотенцем",
+    position: "center top",
+    portrait: true,
+    unoptimized: true
   },
   title: "Лазерная эпиляция бикини в Чите",
   shortName: "Бикини",

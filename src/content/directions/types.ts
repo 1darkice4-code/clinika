@@ -44,6 +44,8 @@ export type DirectionContent = {
     src: string;
     alt: string;
     position?: string;
+    portrait?: boolean;
+    unoptimized?: boolean;
     cutout?: boolean;
     width?: number;
     height?: number;
