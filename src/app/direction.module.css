@@ -52,14 +52,6 @@
   object-position: center 57%;
 }
 
-.mastheadPortrait {
-  width: 100%;
-  max-width: 27rem;
-  min-height: 0;
-  aspect-ratio: 8 / 9;
-  justify-self: center;
-}
-
 /* Модель на прозрачном фоне, без рамки. Фото обрезано по линии плеч, и этот срез
    совпадает с нижней кромкой шапки — плечи остаются целыми, без затуханий. */
 .mastheadFigure {

@@ -149,16 +149,16 @@ export function DirectionLanding({
                 focusX={content.image.focusX}
                 chin={content.image.chin}
                 scale={content.image.scale}
+                unoptimized={content.image.unoptimized}
               />
             ) : (
-              <div className={content.image.portrait ? `${direction.mastheadPhoto} ${direction.mastheadPortrait}` : direction.mastheadPhoto}>
+              <div className={direction.mastheadPhoto}>
                 <Image
                   src={content.image.src}
                   alt={content.image.alt}
                   fill
                   sizes="(max-width: 760px) 100vw, 52vw"
                   preload
-                  unoptimized={content.image.unoptimized}
                   style={content.image.position ? { objectPosition: content.image.position } : undefined}
                 />
               </div>

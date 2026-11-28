@@ -17,13 +17,14 @@ type MastheadFigureProps = {
   chin?: number;
   /** Увеличение на ПК (1.25 = +25%). Широкая модель при этом заходит влево, за колонку. */
   scale?: number;
+  unoptimized?: boolean;
 };
 
 /**
  * Модель на прозрачном фоне в тёмной шапке страницы: свечение, кольцо и звёзды из логотипа.
  * Фото должно касаться только нижнего края кадра — этот срез ставится на кромку шапки.
  */
-export function MastheadFigure({ src, alt, width, height, focusX = 53, chin = 0.45, scale = 1 }: MastheadFigureProps) {
+export function MastheadFigure({ src, alt, width, height, focusX = 53, chin = 0.45, scale = 1, unoptimized }: MastheadFigureProps) {
   const vars = {
     "--figure-ratio": width / height,
     "--ring-x": `${focusX}%`,
@@ -38,7 +39,16 @@ export function MastheadFigure({ src, alt, width, height, focusX = 53, chin = 0.
           <span className={direction.figureRing} aria-hidden="true" />
           <CompassStar className={`${direction.figureStar} ${direction.figureStarLarge}`} />
           <CompassStar className={`${direction.figureStar} ${direction.figureStarSmall}`} />
-          <Image src={src} alt={alt} width={width} height={height} sizes="(max-width: 760px) 86vw, 40rem" preload className={direction.figureImage} />
+          <Image
+            src={src}
+            alt={alt}
+            width={width}
+            height={height}
+            sizes="(max-width: 760px) 86vw, 40rem"
+            preload
+            unoptimized={unoptimized}
+            className={direction.figureImage}
+          />
         </div>
       </div>
     </div>
