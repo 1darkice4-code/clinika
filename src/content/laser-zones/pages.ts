@@ -137,12 +137,12 @@ export const podmyshkiPage = buildLaserZonePage({
 export const nogiPage = buildLaserZonePage({
   slug: "nogi",
   image: {
-    src: "/clinic/model-laser-nogi.webp",
-    alt: "Лазерная эпиляция ног: модель сидит, вытянув гладкие ноги",
+    src: "/clinic/model-laser-nogi-2.webp",
+    alt: "Лазерная эпиляция ног: модель сидит, обняв колени",
     cutout: true,
-    width: 1821,
-    height: 1144,
-    focusX: 64,
+    width: 1234,
+    height: 1193,
+    focusX: 56,
     chin: 0.5
   },
   title: "Лазерная эпиляция ног в Чите",
