@@ -23,13 +23,14 @@ export const konturnayaPlastika: DirectionContent = {
   lead: "Восполнение объёма, коррекция складок и контуров лица филлерами на основе гиалуроновой кислоты и биостимуляторами.",
   priceBadge: `от ${rub(minPrice)}`,
   image: {
-    src: "/clinic/model-kontur.webp",
+    src: "/clinic/kontur-source-cutout.webp",
     alt: "Контурная пластика в Чите: модель в три четверти, линия скул и подбородка",
     cutout: true,
-    width: 1470,
-    height: 1808,
-    focusX: 60,
-    chin: 0.45
+    unoptimized: true,
+    width: 1016,
+    height: 1213,
+    focusX: 57,
+    chin: 0.5
   },
   shareImage: { src: "/clinic/consultation-room.webp", alt: "Кабинет врача-косметолога клиники «Сияние»" },
   bookingHref: "/booking?booking=doctor&service=cosmetologist-consultation",

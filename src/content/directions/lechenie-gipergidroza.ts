@@ -20,13 +20,14 @@ export const lechenieGipergidroza: DirectionContent = {
   lead: "Инъекции ботулотоксина снижают потоотделение в подмышках, на ладонях или стопах. Эффект — в среднем на 6–9 месяцев.",
   priceBadge: `от ${rub(range.min)}`,
   image: {
-    src: "/clinic/model-gipergidroz.webp",
+    src: "/clinic/gipergidroz-source-cutout.webp",
     alt: "Лечение гипергидроза: модель в белой майке с поднятыми руками",
     cutout: true,
-    width: 1553,
-    height: 1709,
-    focusX: 54,
-    chin: 0.3
+    unoptimized: true,
+    width: 1108,
+    height: 1298,
+    focusX: 55,
+    chin: 0.48
   },
   shareImage: { src: "/clinic/treatment-room.webp", alt: "Процедурный кабинет клиники «Сияние»" },
   bookingHref: "/booking?booking=doctor&service=botulinum-hyperhidrosis",

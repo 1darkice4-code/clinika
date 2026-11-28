@@ -104,12 +104,13 @@ export default async function PromoPage() {
               </div>
             </div>
             <MastheadFigure
-              src="/clinic/model-laser-goggles-2.webp"
-              alt="Акция на лазерную эпиляцию: модель в защитных очках для лазера"
-              width={1126}
-              height={1325}
+              src="/clinic/akcii-source-cutout.webp"
+              alt="Улыбающаяся модель с распущенными волосами"
+              width={1024}
+              height={946}
               focusX={57}
-              chin={0.36}
+              chin={0.74}
+              unoptimized
             />
           </div>
         </section>

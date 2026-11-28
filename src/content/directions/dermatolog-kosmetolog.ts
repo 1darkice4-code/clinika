@@ -19,13 +19,14 @@ export const dermatologKosmetolog: DirectionContent = {
   lead: "Платный приём врача-дерматовенеролога и косметолога: осмотр кожи, разбор жалоб и понятный план ухода или процедур.",
   priceBadge: `приём ${rub(chief.priceExact)}`,
   image: {
-    src: "/clinic/model-dermatolog.webp",
-    alt: "Дерматолог-косметолог в Чите: модель касается щеки",
+    src: "/clinic/dermatolog-source-cutout.webp",
+    alt: "Улыбающаяся модель поправляет волосы рукой",
     cutout: true,
-    width: 1600,
-    height: 1436,
-    focusX: 55,
-    chin: 0.58
+    unoptimized: true,
+    width: 918,
+    height: 1345,
+    focusX: 65,
+    chin: 0.49
   },
   shareImage: { src: "/clinic/consultation-room.webp", alt: "Кабинет врача-дерматолога клиники «Сияние»" },
   bookingHref: `/booking?booking=doctor&service=${chief.slug}`,

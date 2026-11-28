@@ -103,11 +103,13 @@ export default async function LaserHairRemovalPage() {
               </div>
             </div>
             <MastheadFigure
-              src="/clinic/model-laser-main.webp"
+              src="/clinic/laser-main-source-cutout.webp"
               alt="Лазерная эпиляция в Чите: модель в защитных очках для лазера"
-              width={1122}
-              height={1394}
-              chin={0.36}
+              width={978}
+              height={1349}
+              focusX={41}
+              chin={0.49}
+              unoptimized
             />
           </div>
         </section>

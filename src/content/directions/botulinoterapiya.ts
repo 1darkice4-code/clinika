@@ -22,13 +22,14 @@ export const botulinoterapiya: DirectionContent = {
   lead: "Ботокс — уколы красоты от мимических морщин: лоб, межбровье, «гусиные лапки». Препарат и дозировку врач подбирает на осмотре.",
   priceBadge: `от ${rub(wrinkles.min)} за 1 ед.`,
   image: {
-    src: "/clinic/model-botox.webp",
+    src: "/clinic/botox-source-cutout.webp",
     alt: "Ботулинотерапия в Чите: модель с естественной мимикой",
     cutout: true,
-    width: 1568,
-    height: 1652,
-    focusX: 54,
-    chin: 0.52
+    unoptimized: true,
+    width: 1122,
+    height: 1017,
+    focusX: 58,
+    chin: 0.64
   },
   shareImage: { src: "/clinic/consultation-room.webp", alt: "Кабинет врача-косметолога клиники «Сияние»" },
   bookingHref: "/booking?booking=doctor&service=botulinum-wrinkles",

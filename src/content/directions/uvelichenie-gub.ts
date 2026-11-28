@@ -24,13 +24,14 @@ export const uvelichenieGub: DirectionContent = {
   lead: "Контурная пластика губ филлерами на основе гиалуроновой кислоты: аккуратный объём, чёткий контур и симметрия без эффекта «перекачанных» губ.",
   priceBadge: `от ${rub(minPrice)}`,
   image: {
-    src: "/clinic/model-guby.webp",
+    src: "/clinic/guby-source-cutout.webp",
     alt: "Увеличение губ в Чите: модель с естественной формой губ",
     cutout: true,
-    width: 1600,
-    height: 1696,
-    focusX: 57,
-    chin: 0.54
+    unoptimized: true,
+    width: 1025,
+    height: 912,
+    focusX: 58,
+    chin: 0.78
   },
   shareImage: { src: "/clinic/consultation-room.webp", alt: "Кабинет врача-косметолога клиники «Сияние»" },
   bookingHref: `/booking?booking=doctor&service=${chief.slug}`,
