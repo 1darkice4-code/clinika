@@ -148,6 +148,7 @@ export function DirectionLanding({
                 height={content.image.height ?? 736}
                 focusX={content.image.focusX}
                 chin={content.image.chin}
+                scale={content.image.scale}
               />
             ) : (
               <div className={direction.mastheadPhoto}>

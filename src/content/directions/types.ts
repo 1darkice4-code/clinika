@@ -49,6 +49,8 @@ export type DirectionContent = {
     height?: number;
     focusX?: number;
     chin?: number;
+    /** Увеличение модели на ПК (1.25 = на 25% крупнее); шапка при этом становится выше. */
+    scale?: number;
   };
   /** Картинка для превью ссылок и разметки, если в шапке модель без фона (прозрачный WebP для превью не годится). */
   shareImage?: { src: string; alt: string };

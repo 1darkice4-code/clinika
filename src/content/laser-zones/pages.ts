@@ -9,7 +9,8 @@ export const bikiniPage = buildLaserZonePage({
     width: 664,
     height: 1330,
     focusX: 50,
-    chin: 0.5
+    chin: 0.5,
+    scale: 1.25
   },
   title: "Лазерная эпиляция бикини в Чите",
   shortName: "Бикини",
@@ -323,7 +324,8 @@ export const muzhskayaPage = buildLaserZonePage({
     width: 1335,
     height: 1384,
     focusX: 52,
-    chin: 0.33
+    chin: 0.33,
+    scale: 1.25
   },
   title: "Мужская лазерная эпиляция в Чите",
   shortName: "Для мужчин",

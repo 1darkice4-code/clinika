@@ -67,6 +67,7 @@
 /* Рамка видимой части: обрезает только снизу (кольцо и звёзды могут выходить вбок). */
 .figureFrame {
   width: 100%;
+  min-width: 0;
   clip-path: inset(-100vh -100vw 0 -100vw);
 }
 
@@ -74,6 +75,8 @@
   position: relative;
   isolation: isolate;
   margin-inline: auto;
+  /* Модель и украшения — не кликабельны: прозрачные края фото не должны перекрывать кнопки. */
+  pointer-events: none;
   /* Ширина ограничена и по высоте: вертикальное фото не должно растягивать шапку. */
   width: min(94%, 34rem, calc(36rem * var(--figure-ratio, 1)));
 }
@@ -157,11 +160,22 @@
      ширины колонки, остальное уходит за кромку шапки. Ширина — не больше колонки
      (широкие позы с поднятыми руками из-за этого чуть мельче). */
   .figureFrame {
-    max-height: 100cqw;
+    display: flex;
+    justify-content: end;
+    max-height: calc(100cqw * var(--figure-scale, 1));
   }
 
+  /* scale > 1 увеличивает модель; если она шире колонки — выходит влево (к пустому краю текста),
+     а не вправо к краю экрана. Пока помещается — стоит по центру колонки. */
   .figureStage {
-    width: min(100cqw, calc(50cqw / var(--chin, 0.5) * var(--figure-ratio, 1)));
+    --stage-w: min(
+      calc(100cqw * var(--figure-scale, 1)),
+      calc(50cqw * var(--figure-scale, 1) / var(--chin, 0.5) * var(--figure-ratio, 1))
+    );
+
+    flex: none;
+    width: var(--stage-w);
+    margin-inline: 0 max(0px, calc((100cqw - var(--stage-w)) / 2));
   }
 }
 

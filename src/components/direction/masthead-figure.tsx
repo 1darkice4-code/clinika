@@ -15,14 +15,21 @@ type MastheadFigureProps = {
    * (для кадров в полный рост, где важно показать зону).
    */
   chin?: number;
+  /** Увеличение на ПК (1.25 = +25%). Широкая модель при этом заходит влево, за колонку. */
+  scale?: number;
 };
 
 /**
  * Модель на прозрачном фоне в тёмной шапке страницы: свечение, кольцо и звёзды из логотипа.
  * Фото должно касаться только нижнего края кадра — этот срез ставится на кромку шапки.
  */
-export function MastheadFigure({ src, alt, width, height, focusX = 53, chin = 0.45 }: MastheadFigureProps) {
-  const vars = { "--figure-ratio": width / height, "--ring-x": `${focusX}%`, "--chin": chin } as CSSProperties;
+export function MastheadFigure({ src, alt, width, height, focusX = 53, chin = 0.45, scale = 1 }: MastheadFigureProps) {
+  const vars = {
+    "--figure-ratio": width / height,
+    "--ring-x": `${focusX}%`,
+    "--chin": chin,
+    "--figure-scale": scale
+  } as CSSProperties;
   return (
     <div className={direction.mastheadFigure} style={vars}>
       <div className={direction.figureFrame}>
