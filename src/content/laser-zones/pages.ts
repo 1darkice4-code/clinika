@@ -2,6 +2,16 @@ import { aftercareSection, buildLaserZonePage, preparationSection } from "./buil
 
 export const bikiniPage = buildLaserZonePage({
   slug: "bikini",
+  image: {
+    src: "/clinic/model-laser-bikini.webp",
+    alt: "Лазерная эпиляция бикини: модель в купальнике, вид сбоку",
+    cutout: true,
+    width: 664,
+    height: 1330,
+    focusX: 50,
+    chin: 0.5,
+    scale: 1.25
+  },
   title: "Лазерная эпиляция бикини в Чите",
   shortName: "Бикини",
   metaDescription:
@@ -67,6 +77,15 @@ export const bikiniPage = buildLaserZonePage({
 
 export const podmyshkiPage = buildLaserZonePage({
   slug: "podmyshki",
+  image: {
+    src: "/clinic/model-laser-podmyshki.webp",
+    alt: "Лазерная эпиляция подмышек: модель с поднятыми руками",
+    cutout: true,
+    width: 1548,
+    height: 1730,
+    focusX: 50,
+    chin: 0.33
+  },
   title: "Лазерная эпиляция подмышек в Чите",
   shortName: "Подмышки",
   metaDescription:
@@ -118,6 +137,15 @@ export const podmyshkiPage = buildLaserZonePage({
 
 export const nogiPage = buildLaserZonePage({
   slug: "nogi",
+  image: {
+    src: "/clinic/model-laser-nogi-2.webp",
+    alt: "Лазерная эпиляция ног: модель сидит, обняв колени",
+    cutout: true,
+    width: 1234,
+    height: 1193,
+    focusX: 56,
+    chin: 0.5
+  },
   title: "Лазерная эпиляция ног в Чите",
   shortName: "Ноги",
   metaDescription:
@@ -179,7 +207,15 @@ export const litsoPage = buildLaserZonePage({
     "Лазерная эпиляция лица в Чите: усики над верхней губой, подбородок, шея или лицо полностью. Сеанс от 15 минут, курсы на 4, 6 и 10 сеансов.",
   lead: "Верхняя губа (усики), подбородок, шея или лицо полностью. Сеанс — от 15 минут.",
   zones: ["laser-upper-lip", "laser-chin", "laser-neck", "laser-full-face"],
-  image: { src: "/clinic/treatment-room.webp", alt: "Кабинет лазерной эпиляции клиники «Сияние»" },
+  image: {
+    src: "/clinic/model-litso-face.webp",
+    alt: "Лазерная эпиляция лица: модель с гладкой кожей лица и шеи",
+    cutout: true,
+    width: 1560,
+    height: 1414,
+    focusX: 50,
+    chin: 0.46
+  },
   sections: [
     [
       {
@@ -228,6 +264,15 @@ export const litsoPage = buildLaserZonePage({
 
 export const rukiPage = buildLaserZonePage({
   slug: "ruki",
+  image: {
+    src: "/clinic/model-laser-ruki.webp",
+    alt: "Лазерная эпиляция рук: модель проводит пальцами по предплечью",
+    cutout: true,
+    width: 1322,
+    height: 1821,
+    focusX: 58,
+    chin: 0.5
+  },
   title: "Лазерная эпиляция рук в Чите",
   shortName: "Руки",
   metaDescription:
@@ -272,6 +317,16 @@ export const rukiPage = buildLaserZonePage({
 
 export const muzhskayaPage = buildLaserZonePage({
   slug: "dlya-muzhchin",
+  image: {
+    src: "/clinic/model-laser-men.webp",
+    alt: "Мужская лазерная эпиляция: модель-мужчина, вид со спины",
+    cutout: true,
+    width: 1335,
+    height: 1384,
+    focusX: 52,
+    chin: 0.33,
+    scale: 1.25
+  },
   title: "Мужская лазерная эпиляция в Чите",
   shortName: "Для мужчин",
   metaDescription:

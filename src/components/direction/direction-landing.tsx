@@ -2,6 +2,8 @@ import type { ReactNode } from "react";
 import { ArrowDown, ArrowUpRight, MapPin, Phone } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { MastheadFigure } from "./masthead-figure";
+import { shareImageOf } from "@/content/directions/metadata";
 import { ClinicPage } from "@/app/clinic-page";
 import styles from "@/app/clinic-pages.module.css";
 import direction from "@/app/direction.module.css";
@@ -96,7 +98,7 @@ export function DirectionLanding({
     serviceType: content.serviceType,
     breadcrumb: content.shortName,
     parent: content.parent,
-    image: content.image.src,
+    image: shareImageOf(content).src,
     offers,
     questions: content.questions
   });
@@ -138,9 +140,28 @@ export function DirectionLanding({
                 </Link>
               </div>
             </div>
-            <div className={direction.mastheadPhoto}>
-              <Image src={content.image.src} alt={content.image.alt} fill sizes="(max-width: 760px) 100vw, 52vw" preload />
-            </div>
+            {content.image.cutout ? (
+              <MastheadFigure
+                src={content.image.src}
+                alt={content.image.alt}
+                width={content.image.width ?? 848}
+                height={content.image.height ?? 736}
+                focusX={content.image.focusX}
+                chin={content.image.chin}
+                scale={content.image.scale}
+              />
+            ) : (
+              <div className={direction.mastheadPhoto}>
+                <Image
+                  src={content.image.src}
+                  alt={content.image.alt}
+                  fill
+                  sizes="(max-width: 760px) 100vw, 52vw"
+                  preload
+                  style={content.image.position ? { objectPosition: content.image.position } : undefined}
+                />
+              </div>
+            )}
           </div>
         </section>
 

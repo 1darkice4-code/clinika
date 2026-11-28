@@ -1,4 +1,6 @@
 .masthead {
+  /* Свечение за моделью шире фото — не даём ему создать горизонтальную прокрутку. */
+  overflow-x: clip;
   background: radial-gradient(ellipse at 80% 0%, #38342c, transparent 60%), var(--night);
   color: var(--white);
 }
@@ -48,6 +50,133 @@
 .mastheadPhoto img {
   object-fit: cover;
   object-position: center 57%;
+}
+
+/* Модель на прозрачном фоне, без рамки. Фото обрезано по линии плеч, и этот срез
+   совпадает с нижней кромкой шапки — плечи остаются целыми, без затуханий. */
+.mastheadFigure {
+  position: relative;
+  container-type: inline-size;
+  display: grid;
+  justify-items: center;
+  align-self: end;
+  /* Всё, что ниже кромки (кольцо, свечение), обрезаем; вверх и вбок — не трогаем. */
+  clip-path: inset(-100vh -100vw 0 -100vw);
+}
+
+/* Рамка видимой части: обрезает только снизу (кольцо и звёзды могут выходить вбок). */
+.figureFrame {
+  width: 100%;
+  min-width: 0;
+  clip-path: inset(-100vh -100vw 0 -100vw);
+}
+
+.figureStage {
+  position: relative;
+  isolation: isolate;
+  margin-inline: auto;
+  /* Модель и украшения — не кликабельны: прозрачные края фото не должны перекрывать кнопки. */
+  pointer-events: none;
+  /* Ширина ограничена и по высоте: вертикальное фото не должно растягивать шапку. */
+  width: min(94%, 34rem, calc(36rem * var(--figure-ratio, 1)));
+}
+
+.figureImage {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.figureGlow {
+  position: absolute;
+  left: var(--ring-x, 50%);
+  top: 6%;
+  z-index: -2;
+  /* Для широкого фото (сидящая модель) свечение и кольцо считаются от высоты, а не от ширины. */
+  width: min(118%, calc(130% / var(--figure-ratio, 1)));
+  aspect-ratio: 1;
+  translate: -50% 0;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(223 189 130 / 30%), rgb(223 189 130 / 9%) 55%, transparent);
+}
+
+.figureRing {
+  position: absolute;
+  left: var(--ring-x, 53%);
+  top: 9%;
+  z-index: -1;
+  width: min(88%, calc(100% / var(--figure-ratio, 1)));
+  aspect-ratio: 1;
+  translate: -50% 0;
+  border: 1.5px solid rgb(223 189 130 / 55%);
+  border-radius: 50%;
+}
+
+.figureStar {
+  position: absolute;
+  z-index: 1;
+  filter: drop-shadow(0 0 14px rgb(223 189 130 / 28%));
+}
+
+.figureStarLarge {
+  top: 4%;
+  right: -2%;
+  width: clamp(2.6rem, 6vw, 4.2rem);
+}
+
+.figureStarSmall {
+  top: 30%;
+  left: -1%;
+  width: clamp(1.5rem, 3.4vw, 2.2rem);
+}
+
+@media (max-width: 759px) {
+  .mastheadFigure {
+    grid-row: 1;
+    margin-top: -2rem;
+  }
+
+  .figureStage {
+    width: min(86%, 22rem, calc(18.5rem * var(--figure-ratio, 1)));
+  }
+
+  /* Тонкая золотая линия-«подставка» под бюстом. */
+  .mastheadFigure::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgb(223 189 130 / 70%) 18%, rgb(223 189 130 / 70%) 82%, transparent);
+  }
+}
+
+@media (min-width: 760px) {
+  .mastheadFigure {
+    margin-bottom: calc(-1 * clamp(2.1rem, 5vw, 4.5rem));
+  }
+
+  /* Одинаковый масштаб моделей — как у портрета до плеч: голова (верх кадра → подбородок)
+     = половина ширины колонки. Высота фото = 50cqw / доля до подбородка; видимая часть — не выше
+     ширины колонки, остальное уходит за кромку шапки. Ширина — не больше колонки
+     (широкие позы с поднятыми руками из-за этого чуть мельче). */
+  .figureFrame {
+    display: flex;
+    justify-content: end;
+    max-height: calc(100cqw * var(--figure-scale, 1));
+  }
+
+  /* scale > 1 увеличивает модель; если она шире колонки — выходит влево (к пустому краю текста),
+     а не вправо к краю экрана. Пока помещается — стоит по центру колонки. */
+  .figureStage {
+    --stage-w: min(
+      calc(100cqw * var(--figure-scale, 1)),
+      calc(50cqw * var(--figure-scale, 1) / var(--chin, 0.5) * var(--figure-ratio, 1))
+    );
+
+    flex: none;
+    width: var(--stage-w);
+    margin-inline: 0 max(0px, calc((100cqw - var(--stage-w)) / 2));
+  }
 }
 
 .catalogTitle {

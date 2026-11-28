@@ -33,7 +33,27 @@ export type DirectionContent = {
   lead: string;
   /** Плашка в шапке, например «от 150 ₽ за 1 ед.». */
   priceBadge: string;
-  image: { src: string; alt: string };
+  /**
+   * Фото в шапке; position — точка кадрирования (CSS object-position), например "center 22%".
+   * cutout — PNG/WebP с прозрачным фоном: модель без рамки на тёмной шапке со свечением;
+   * focusX — где по горизонтали центр кольца за моделью, в процентах (по умолчанию 53);
+   * chin — на какой доле высоты фото подбородок (0.45 = 45% сверху): по нему на ПК
+   * выравнивается размер головы, чтобы модели на разных страницах были одного масштаба.
+   */
+  image: {
+    src: string;
+    alt: string;
+    position?: string;
+    cutout?: boolean;
+    width?: number;
+    height?: number;
+    focusX?: number;
+    chin?: number;
+    /** Увеличение модели на ПК (1.25 = на 25% крупнее); шапка при этом становится выше. */
+    scale?: number;
+  };
+  /** Картинка для превью ссылок и разметки, если в шапке модель без фона (прозрачный WebP для превью не годится). */
+  shareImage?: { src: string; alt: string };
   bookingHref: string;
   bookingLabel: string;
   prices: {
