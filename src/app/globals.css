@@ -381,16 +381,101 @@ body {
   @apply sr-only;
 }
 
-@media (max-width: 639px) {
-  body:has(:is(#laser-prices, #laser-hair-removal)) .floating-request-button {
-    min-height: 2.75rem;
-    width: 2.75rem;
-    justify-content: center;
-    padding-inline: 0;
+/* Нижняя панель на телефоне: «Записаться · Позвонить · чат» вместо плавающей кнопки «Помощь». */
+.site-mobile-bar {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .site-mobile-bar {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 60;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.6rem max(0.75rem, var(--safe-area-right)) calc(0.6rem + var(--safe-area-bottom))
+      max(0.75rem, var(--safe-area-left));
+    border-top: 1px solid rgb(223 189 130 / 26%);
+    background: rgb(24 23 21 / 95%);
+    box-shadow: 0 -10px 28px rgb(0 0 0 / 22%);
+    backdrop-filter: blur(14px);
   }
 
-  body:has(:is(#laser-prices, #laser-hair-removal)) .floating-request-label {
-    @apply sr-only;
+  .site-mobile-bar-book,
+  .site-mobile-bar-call {
+    display: inline-flex;
+    min-height: 3rem;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+
+  .site-mobile-bar-book {
+    flex: 1 1 auto;
+    min-width: 0;
+    border: 1px solid #765220;
+    background: linear-gradient(135deg, #ffe4a9, #e3b561);
+    color: #281b0c;
+    font-size: 0.95rem;
+    font-weight: 700;
+  }
+
+  .site-mobile-bar-call {
+    flex: 0 0 auto;
+    padding-inline: 1rem;
+    border: 1px solid rgb(223 189 130 / 45%);
+    color: #f4efe6;
+    font-size: 0.92rem;
+    font-weight: 600;
+  }
+
+  /* На странице записи «Записаться» не нужна — звонок занимает её место. */
+  .site-mobile-bar:not(:has(.site-mobile-bar-book)) .site-mobile-bar-call {
+    flex: 1 1 auto;
+  }
+
+  .site-mobile-bar-chat {
+    display: inline-grid;
+    flex: 0 0 auto;
+    width: 3rem;
+    height: 3rem;
+    place-items: center;
+    border: 1px solid rgb(223 189 130 / 45%);
+    border-radius: 50%;
+    background: transparent;
+    color: #dfbd82;
+  }
+
+  .site-mobile-bar-chat[aria-expanded="true"] {
+    background: rgb(223 189 130 / 18%);
+  }
+
+  /* Узкие экраны (iPhone SE, 360 px): «Позвонить» — круглая кнопка с иконкой. */
+  @media (max-width: 379px) {
+    .site-mobile-bar:has(.site-mobile-bar-book) .site-mobile-bar-call {
+      width: 3rem;
+      padding-inline: 0;
+    }
+
+    .site-mobile-bar:has(.site-mobile-bar-book) .site-mobile-bar-label {
+      @apply sr-only;
+    }
+  }
+
+  .site-floating-request {
+    display: none;
+  }
+
+  /* Конец страницы (подвал) не прячется под панелью; чат открывается над ней. */
+  body:has(.site-mobile-bar) {
+    padding-bottom: calc(4.2rem + var(--safe-area-bottom));
+  }
+
+  .site-booking-chat {
+    bottom: calc(4.9rem + var(--safe-area-bottom));
   }
 }
 

@@ -291,14 +291,6 @@
   text-align: center;
 }
 
-/* На телефоне плавающая кнопка заявки висит в правом нижнем углу:
-   оставляем под неё место, чтобы она не перекрывала кнопки первого экрана. */
-@media (max-width: 767px) {
-  .mastheadCopy > :last-child {
-    padding-inline-end: 4.25rem;
-  }
-}
-
 .priceTableWrap {
   overflow-x: auto;
 }

@@ -2,7 +2,8 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
-import { CalendarDays, MessageCircle, Send, UserRound, X } from "lucide-react";
+import { usePathname } from "next/navigation";
+import { ArrowRight, CalendarDays, MessageCircle, Phone, Send, UserRound, X } from "lucide-react";
 import { ChatBooking, type ChatBookingSelection } from "./chat-booking";
 import { getBookingTopics } from "@/domain/booking/assistant-intents";
 import { findAssistantService } from "@/domain/booking/assistant-services";
@@ -60,7 +61,18 @@ async function fetchCatalog() {
   return response.json() as Promise<PublicBookingCatalog>;
 }
 
-export function BookingAssistantWidget({ address, phone }: { address: string; phone: string }) {
+export function BookingAssistantWidget({
+  address,
+  phone,
+  bookingHref = "/booking"
+}: {
+  address: string;
+  phone: string;
+  /** Запись для текущей страницы — для кнопки «Записаться» в нижней панели на телефоне. */
+  bookingHref?: string;
+}) {
+  const pathname = usePathname();
+  const onBookingPage = pathname?.startsWith("/booking") ?? false;
   const [open, setOpen] = useState(false);
   const [openedOnce, setOpenedOnce] = useState(false);
   const [catalog, setCatalog] = useState<PublicBookingCatalog>();
@@ -75,6 +87,8 @@ export function BookingAssistantWidget({ address, phone }: { address: string; ph
   const sending = useRef(false);
   const catalogRequest = useRef<Promise<PublicBookingCatalog> | undefined>(undefined);
   const trigger = useRef<HTMLButtonElement>(null);
+  /** Кнопка, которой открыли чат (плавающая или в нижней панели) — на неё вернётся фокус. */
+  const opener = useRef<HTMLElement | null>(null);
   const dialog = useRef<HTMLElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const transcript = useRef<HTMLDivElement>(null);
@@ -148,11 +162,18 @@ export function BookingAssistantWidget({ address, phone }: { address: string; ph
     function hideOnEscape(event: KeyboardEvent) {
       if (event.key !== "Escape" || event.defaultPrevented) return;
       setOpen(false);
-      trigger.current?.focus({ preventScroll: true });
+      (opener.current ?? trigger.current)?.focus({ preventScroll: true });
     }
     document.addEventListener("keydown", hideOnEscape);
     return () => document.removeEventListener("keydown", hideOnEscape);
   }, [open]);
+
+  function toggleChat(event: React.MouseEvent<HTMLElement>) {
+    opener.current = event.currentTarget;
+    setOpenedOnce(true);
+    setOpen((visible) => !visible);
+    if (!open) void loadCatalog().catch(() => undefined);
+  }
 
   async function startBooking(selection: ChatBookingSelection) {
     setBusy(true);
@@ -370,17 +391,36 @@ export function BookingAssistantWidget({ address, phone }: { address: string; ph
           aria-expanded={open}
           aria-controls={openedOnce ? chatId : undefined}
           data-compact={compact && !open ? "" : undefined}
-          onClick={() => {
-            setOpenedOnce(true);
-            setOpen((visible) => !visible);
-            if (!open) void loadCatalog().catch(() => undefined);
-          }}
+          onClick={toggleChat}
           className="floating-request-button inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-sm font-semibold focus-visible:outline-2"
         >
           <MessageCircle className="h-[18px] w-[18px]" aria-hidden="true" />
           <span className="floating-request-label">Помощь</span>
         </button>
       </div>
+      {/* Телефон: нижняя панель вместо плавающей кнопки — запись, звонок и чат всегда под пальцем. */}
+      <nav className="site-mobile-bar" aria-label="Запись и связь">
+        {!onBookingPage && (
+          <Link href={bookingHref} className="site-mobile-bar-book">
+            Записаться <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </Link>
+        )}
+        <a href={`tel:${phone}`} className="site-mobile-bar-call">
+          <Phone className="h-4 w-4" aria-hidden="true" />
+          <span className="site-mobile-bar-label">Позвонить</span>
+        </a>
+        <button
+          type="button"
+          aria-label="Помощь: чат с администратором"
+          aria-haspopup="dialog"
+          aria-expanded={open}
+          aria-controls={openedOnce ? chatId : undefined}
+          onClick={toggleChat}
+          className="site-mobile-bar-chat"
+        >
+          <MessageCircle className="h-5 w-5" aria-hidden="true" />
+        </button>
+      </nav>
       {openedOnce && (
         <section
           ref={dialog}
@@ -416,7 +456,7 @@ export function BookingAssistantWidget({ address, phone }: { address: string; ph
               aria-label="Закрыть чат"
               onClick={() => {
                 setOpen(false);
-                trigger.current?.focus({ preventScroll: true });
+                (opener.current ?? trigger.current)?.focus({ preventScroll: true });
               }}
               className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-muted"
             >
@@ -442,6 +482,21 @@ export function BookingAssistantWidget({ address, phone }: { address: string; ph
                   Здравствуйте! Я на связи. Могу ответить на вопросы о клинике, подобрать свободное
                   время и записать вас прямо здесь.
                 </p>
+                {(messengers.telegram || messengers.max) && (
+                  <p className="flex flex-wrap items-center gap-x-3 gap-y-1 px-1 text-xs text-muted-foreground">
+                    Удобнее в мессенджере?
+                    {messengers.telegram && (
+                      <a href={messengers.telegram} target="_blank" rel="noreferrer" className="font-semibold text-metal-strong underline underline-offset-4">
+                        Telegram
+                      </a>
+                    )}
+                    {messengers.max && (
+                      <a href={messengers.max} target="_blank" rel="noreferrer" className="font-semibold text-metal-strong underline underline-offset-4">
+                        MAX
+                      </a>
+                    )}
+                  </p>
+                )}
                 {turns.map(({ question, reply }, index) => (
                   <div key={index} className="space-y-2">
                     <p className="ml-auto max-w-[90%] break-words rounded-2xl rounded-tr-sm border border-metal px-3.5 py-2.5 text-sm">

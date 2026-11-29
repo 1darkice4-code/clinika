@@ -1,25 +1,18 @@
-"use client";
-
 import { ArrowRight, MapPin } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { CompassStar } from "@/components/direction/masthead-figure";
 import styles from "./home.module.css";
 
-const rooms = [
-  {
-    src: "/clinic/treatment-room.webp",
-    alt: "Лазерный кабинет с белым креслом и аппаратом"
-  },
-  {
-    src: "/clinic/consultation-room.webp",
-    alt: "Процедурный кабинет с белым креслом"
-  },
-  { src: "/clinic/massage-room.webp", alt: "Кабинет массажа со столом и креслом" }
-];
-
 const brand = "Сияние";
-const slideDuration = 6_000;
+
+/** Модель в шапке главной: прозрачный фон, нижний край — срез по кромке шапки. */
+const HERO_MODEL = {
+  src: "/clinic/model-home-smile.webp",
+  alt: "Клиника эстетической медицины «Сияние»: улыбающаяся модель",
+  width: 1225,
+  height: 1795
+};
 
 export type HeroPromo = { label: string; href: string };
 export type HeroQuickLink = { label: string; price: string; href: string };
@@ -37,76 +30,26 @@ export function ClinicHero({
   /** Популярные услуги с ценами — карточка справа на широком экране. */
   quickLinks?: HeroQuickLink[];
 }) {
-  const hero = useRef<HTMLElement>(null);
-  const [active, setActive] = useState(0);
-  const [motionAllowed, setMotionAllowed] = useState(false);
-  const [visible, setVisible] = useState(false);
-
-  useEffect(() => {
-    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const syncMotion = () => setMotionAllowed(!motion.matches);
-    syncMotion();
-    motion.addEventListener("change", syncMotion);
-    return () => motion.removeEventListener("change", syncMotion);
-  }, []);
-
-  useEffect(() => {
-    const element = hero.current;
-    if (!element) return;
-
-    let inView = !("IntersectionObserver" in window);
-    const syncVisibility = () => setVisible(inView && document.visibilityState === "visible");
-    const observer = inView
-      ? undefined
-      : new IntersectionObserver(
-          ([entry]) => {
-            inView = entry.intersectionRatio >= 0.25;
-            syncVisibility();
-          },
-          { threshold: 0.25 }
-        );
-    observer?.observe(element);
-    syncVisibility();
-    document.addEventListener("visibilitychange", syncVisibility);
-    return () => {
-      observer?.disconnect();
-      document.removeEventListener("visibilitychange", syncVisibility);
-    };
-  }, []);
-
-  useEffect(() => {
-    if (!motionAllowed || !visible) return;
-    const timer = window.setTimeout(
-      () => setActive((index) => (index + 1) % rooms.length),
-      slideDuration
-    );
-    return () => window.clearTimeout(timer);
-  }, [active, motionAllowed, visible]);
-
   return (
-    <section ref={hero} className={styles.hero} aria-labelledby="home-title">
-      <div id="clinic-rooms" className={styles.heroMedia}>
-        {rooms.map((room, index) => (
-          <div
-            key={room.src}
-            className={styles.heroFrame}
-            data-active={index === active}
-            aria-hidden={index !== active}
-          >
-            <Image
-              src={room.src}
-              alt={room.alt}
-              fill
-              sizes="(max-width: 619px) max(100vw, 134svh), 100vw"
-              preload={index === 0}
-              className={styles.heroPhoto}
-            />
-          </div>
-        ))}
-      </div>
+    <section className={styles.hero} aria-labelledby="home-title">
       <div className={styles.heroShade} aria-hidden="true" />
       <div className={styles.heroLight} aria-hidden="true" />
       <div className={styles.heroContent}>
+        <div className={styles.heroModel}>
+          <span className={styles.heroModelGlow} aria-hidden="true" />
+          <span className={styles.heroModelRing} aria-hidden="true" />
+          <CompassStar className={`${styles.heroModelStar} ${styles.heroModelStarLarge}`} />
+          <CompassStar className={`${styles.heroModelStar} ${styles.heroModelStarSmall}`} />
+          <Image
+            src={HERO_MODEL.src}
+            alt={HERO_MODEL.alt}
+            width={HERO_MODEL.width}
+            height={HERO_MODEL.height}
+            sizes="(max-width: 1023px) 92vw, 38vw"
+            preload
+            className={styles.heroModelImage}
+          />
+        </div>
         <div className={styles.heroCopy}>
           <h1 id="home-title" className={styles.heroHeading} aria-label={`Клиника эстетической медицины «${brand}»`}>
             <span className={styles.eyebrow}>

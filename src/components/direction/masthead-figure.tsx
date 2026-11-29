@@ -46,7 +46,7 @@ export function MastheadFigure({ src, alt, width, height, focusX = 53, chin = 0.
 }
 
 /** Восьмилучевая звезда, как в логотипе «Сияния»: у каждого луча светлая и тёмная грань. */
-function CompassStar({ className }: { className: string }) {
+export function CompassStar({ className }: { className: string }) {
   return (
     <svg className={className} viewBox="-50 -50 100 100" aria-hidden="true" focusable="false">
       <path d="M0 0L0.00 -50.00 -4.40 -10.62Z M0 0L25.46 -25.46 4.40 -10.62Z M0 0L50.00 0.00 10.62 -4.40Z M0 0L25.46 25.46 10.62 4.40Z M0 0L0.00 50.00 4.40 10.62Z M0 0L-25.46 25.46 -4.40 10.62Z M0 0L-50.00 0.00 -10.62 4.40Z M0 0L-25.46 -25.46 -10.62 -4.40Z" fill="#e3c48c" />

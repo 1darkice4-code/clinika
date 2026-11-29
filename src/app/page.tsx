@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import type { Metadata } from "next";
 import { ArrowRight, ArrowUpRight, Mail, MapPin, Phone, Plus, Star } from "lucide-react";
 import Image from "next/image";
@@ -223,12 +224,16 @@ export default async function HomePage({
 <div className={styles.serviceList}>
               <details className={styles.service} data-testid="service-card">
                 <summary className={styles.serviceSummary}>
-                  <span className={styles.serviceMedia}>
+                  <span className={`${styles.serviceMedia} ${styles.serviceMediaModel}`}>
+                    <span className={styles.serviceRing} aria-hidden="true" />
                     <Image
-                      src="/clinic/consultation-room.webp"
+                      src="/clinic/model-dermatolog.webp"
                       alt=""
-                      fill
-                      sizes="(min-width: 900px) 34vw, (min-width: 620px) 50vw, 94vw"
+                      width={1600}
+                      height={1436}
+                      sizes="(min-width: 900px) 24vw, (min-width: 620px) 40vw, 80vw"
+                      className={styles.serviceModel}
+                      style={{ "--card-h": "78%" } as CSSProperties}
                     />
                   </span>
                   <span className={styles.serviceInfo}>
@@ -293,12 +298,16 @@ export default async function HomePage({
               </details>
               <details className={styles.service} data-testid="service-card">
                 <summary className={styles.serviceSummary}>
-                  <span className={styles.serviceMedia}>
+                  <span className={`${styles.serviceMedia} ${styles.serviceMediaModel}`}>
+                    <span className={styles.serviceRing} aria-hidden="true" />
                     <Image
-                      src="/clinic/laser-equipment.webp"
+                      src="/clinic/model-laser-nogi-2.webp"
                       alt=""
-                      fill
-                      sizes="(min-width: 900px) 34vw, (min-width: 620px) 50vw, 94vw"
+                      width={1234}
+                      height={1193}
+                      sizes="(min-width: 900px) 24vw, (min-width: 620px) 40vw, 80vw"
+                      className={styles.serviceModel}
+                      style={{ "--card-h": "92%" } as CSSProperties}
                     />
                   </span>
                   <span className={styles.serviceInfo}>
@@ -369,12 +378,16 @@ export default async function HomePage({
               ) : promoActive ? (
               <details className={styles.service} data-testid="service-card">
                 <summary className={styles.serviceSummary}>
-                  <span className={styles.serviceMedia}>
+                  <span className={`${styles.serviceMedia} ${styles.serviceMediaModel}`}>
+                    <span className={styles.serviceRing} aria-hidden="true" />
                     <Image
-                      src="/clinic/treatment-room.webp"
+                      src="/clinic/model-laser-goggles-2.webp"
                       alt=""
-                      fill
-                      sizes="(min-width: 900px) 34vw, (min-width: 620px) 50vw, 94vw"
+                      width={1126}
+                      height={1325}
+                      sizes="(min-width: 900px) 24vw, (min-width: 620px) 40vw, 80vw"
+                      className={styles.serviceModel}
+                      style={{ "--card-h": "125%" } as CSSProperties}
                     />
                   </span>
                   <span className={styles.serviceInfo}>
