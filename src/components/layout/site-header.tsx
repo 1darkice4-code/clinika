@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowUpRight, Menu, Phone, X } from "lucide-react";
+import { ArrowRight, Menu, Phone, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { BrandMark } from "@/components/ui/brand-mark";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
@@ -20,8 +20,9 @@ export interface SiteHeaderProps {
 const navLinks = [
   { href: "/#services", label: "Услуги" },
   { href: "/prices", label: "Прайс" },
+  { href: "/akcii", label: "Акции" },
   { href: "/#specialists", label: "Специалисты" },
-  { href: "/#reviews", label: "Отзывы" },
+  { href: "/otzyvy", label: "Отзывы" },
   { href: "/#contacts", label: "Контакты" }
 ];
 
@@ -223,7 +224,7 @@ export function SiteHeader({
               className="inline-flex h-11 items-center gap-2 whitespace-nowrap rounded-full bg-primary px-3.5 text-sm font-semibold text-primary-foreground transition hover:brightness-110 sm:px-5"
             >
               Записаться
-              {cinematic && <ArrowUpRight className="hidden h-4 w-4 sm:block" aria-hidden="true" />}
+              {cinematic && <ArrowRight className="hidden h-4 w-4 sm:block" aria-hidden="true" />}
             </Link>
           </div>
         </div>

@@ -1,118 +1,123 @@
-"use client";
-
-import { ArrowDown, ArrowUpRight, MapPin } from "lucide-react";
+import { ArrowRight, MapPin } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import type { CSSProperties } from "react";
+import { CompassStar } from "@/components/direction/masthead-figure";
 import styles from "./home.module.css";
 
-const rooms = [
-  {
-    src: "/clinic/treatment-room.webp",
-    alt: "Лазерный кабинет с белым креслом и аппаратом"
-  },
-  {
-    src: "/clinic/consultation-room.webp",
-    alt: "Процедурный кабинет с белым креслом"
-  },
-  { src: "/clinic/massage-room.webp", alt: "Кабинет массажа со столом и креслом" }
-];
-
 const brand = "Сияние";
-const slideDuration = 6_000;
 
-export function ClinicHero({ address }: { address: string }) {
-  const hero = useRef<HTMLElement>(null);
-  const [active, setActive] = useState(0);
-  const [motionAllowed, setMotionAllowed] = useState(false);
-  const [visible, setVisible] = useState(false);
+/** Модель в шапке главной: прозрачный фон, нижний край — срез по кромке шапки. */
+const HERO_MODEL = {
+  src: "/clinic/model-home-smile.webp",
+  alt: "Клиника эстетической медицины «Сияние»: улыбающаяся модель",
+  width: 1225,
+  height: 1795
+};
 
-  useEffect(() => {
-    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const syncMotion = () => setMotionAllowed(!motion.matches);
-    syncMotion();
-    motion.addEventListener("change", syncMotion);
-    return () => motion.removeEventListener("change", syncMotion);
-  }, []);
+export type HeroPromo = { label: string; href: string };
+export type HeroQuickLink = { label: string; price: string; href: string };
 
-  useEffect(() => {
-    const element = hero.current;
-    if (!element) return;
-
-    let inView = !("IntersectionObserver" in window);
-    const syncVisibility = () => setVisible(inView && document.visibilityState === "visible");
-    const observer = inView
-      ? undefined
-      : new IntersectionObserver(
-          ([entry]) => {
-            inView = entry.intersectionRatio >= 0.25;
-            syncVisibility();
-          },
-          { threshold: 0.25 }
-        );
-    observer?.observe(element);
-    syncVisibility();
-    document.addEventListener("visibilitychange", syncVisibility);
-    return () => {
-      observer?.disconnect();
-      document.removeEventListener("visibilitychange", syncVisibility);
-    };
-  }, []);
-
-  useEffect(() => {
-    if (!motionAllowed || !visible) return;
-    const timer = window.setTimeout(
-      () => setActive((index) => (index + 1) % rooms.length),
-      slideDuration
-    );
-    return () => window.clearTimeout(timer);
-  }, [active, motionAllowed, visible]);
-
+export function ClinicHero({
+  address,
+  promo,
+  laserBookingHref = "/booking?booking=laser",
+  quickLinks = []
+}: {
+  address: string;
+  /** Строка действующей акции; без неё блок не выводится. */
+  promo?: HeroPromo | null;
+  laserBookingHref?: string;
+  /** Популярные услуги с ценами — карточка справа на широком экране. */
+  quickLinks?: HeroQuickLink[];
+}) {
   return (
-    <section ref={hero} className={styles.hero} aria-labelledby="home-title">
-      <div id="clinic-rooms" className={styles.heroMedia}>
-        {rooms.map((room, index) => (
-          <div
-            key={room.src}
-            className={styles.heroFrame}
-            data-active={index === active}
-            aria-hidden={index !== active}
-          >
-            <Image
-              src={room.src}
-              alt={room.alt}
-              fill
-              sizes="(max-width: 619px) max(100vw, 134svh), 100vw"
-              preload={index === 0}
-              className={styles.heroPhoto}
-            />
-          </div>
-        ))}
-      </div>
+    <section className={styles.hero} aria-labelledby="home-title">
       <div className={styles.heroShade} aria-hidden="true" />
       <div className={styles.heroLight} aria-hidden="true" />
       <div className={styles.heroContent}>
+        <div
+          className={styles.heroModel}
+          style={
+            {
+              "--ring-x": "58.6%",
+              "--ring-y": "39.0%",
+              "--ring-y-m": "57.1%",
+              "--ring-d": "94.7%",
+              "--hero-ratio": 0.6825
+            } as CSSProperties
+          }
+        >
+          <span className={styles.heroModelGlow} aria-hidden="true" />
+          <span className={styles.heroModelRing} aria-hidden="true" />
+          <CompassStar className={`${styles.heroModelStar} ${styles.heroModelStarLarge}`} />
+          <CompassStar className={`${styles.heroModelStar} ${styles.heroModelStarSmall}`} />
+          <Image
+            src={HERO_MODEL.src}
+            alt={HERO_MODEL.alt}
+            width={HERO_MODEL.width}
+            height={HERO_MODEL.height}
+            sizes="(max-width: 1023px) 92vw, 38vw"
+            preload
+            className={styles.heroModelImage}
+          />
+        </div>
         <div className={styles.heroCopy}>
-          <p className={styles.eyebrow}>
-            <span className={styles.brandSpark} aria-hidden="true" /> Клиника эстетической медицины
-          </p>
-          <h1 id="home-title" className={styles.heroTitle} aria-label={brand}>
-            <span className={styles.heroWord} aria-hidden="true">
-              {Array.from(brand, (letter, index) => (
-                <span key={index}>{letter}</span>
-              ))}
+          <h1 id="home-title" className={styles.heroHeading} aria-label={`Клиника эстетической медицины «${brand}»`}>
+            <span className={styles.eyebrow}>
+              <span className={styles.brandSpark} aria-hidden="true" /> Клиника эстетической медицины
+            </span>{" "}
+            <span className={styles.heroTitle}>
+              <span className={styles.heroWord} aria-hidden="true">
+                {Array.from(brand, (letter, index) => (
+                  <span key={index}>{letter}</span>
+                ))}
+              </span>
             </span>
           </h1>
-          <p className={styles.heroDescription}>Косметология, лазерная эпиляция и массаж в Чите.</p>
-          <div className={styles.heroActions}>
-            <Link id="booking" href="/booking" className={styles.buttonBrass}>
-              Записаться на приём <ArrowUpRight aria-hidden="true" size={19} />
+          <p className={styles.heroDescription}>
+            Лазерная эпиляция, ботулинотерапия и контурная пластика в Чите. Приём врача-дерматолога.
+          </p>
+          {promo && (
+            <Link href={promo.href} className={styles.heroPromo}>
+              <span className={styles.heroPromoDot} aria-hidden="true" />
+              {promo.label}
+              <ArrowRight aria-hidden="true" size={15} />
             </Link>
-            <a href="#services" className={styles.heroLink}>
-              Смотреть услуги <ArrowDown aria-hidden="true" size={16} />
-            </a>
+          )}
+          <div className={styles.heroActions}>
+            <Link id="booking" href={laserBookingHref} className={styles.buttonBrass}>
+              Записаться на лазер <ArrowRight aria-hidden="true" size={19} />
+            </Link>
+            <Link href="/booking?booking=doctor&service=cosmetologist-consultation" className={styles.heroLink}>
+              Консультация врача <ArrowRight aria-hidden="true" size={16} />
+            </Link>
           </div>
         </div>
+        {quickLinks.length > 0 && (
+          <aside className={styles.heroAside} aria-labelledby="hero-aside-title">
+            <p id="hero-aside-title" className={styles.heroAsideTitle}>Популярное</p>
+            <ul>
+              {quickLinks.map((item) => (
+                <li key={item.href}>
+                  <Link href={item.href}>
+                    <span>{item.label}</span>
+                    <span className={styles.heroAsidePrice}>{item.price}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            <div className={styles.heroAsideFooter}>
+              <a href="#contacts">
+                <MapPin aria-hidden="true" size={16} />
+                {address}
+              </a>
+              <Link href="/prices">
+                Все цены <ArrowRight aria-hidden="true" size={15} />
+              </Link>
+            </div>
+          </aside>
+        )}
         <div className={styles.heroAddress} data-testid="hero-facts">
           <p>
             <a href="#contacts">

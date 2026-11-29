@@ -1,0 +1,659 @@
+.masthead {
+  /* Свечение за моделью шире фото — не даём ему создать горизонтальную прокрутку. */
+  overflow-x: clip;
+  background: radial-gradient(ellipse at 80% 0%, #38342c, transparent 60%), var(--night);
+  color: var(--white);
+}
+
+.mastheadInner {
+  display: grid;
+  gap: clamp(1.75rem, 5vw, 5rem);
+  align-items: center;
+  padding-block: calc(clamp(7rem, 10vw, 10rem) + var(--safe-area-top)) clamp(2.1rem, 5vw, 4.5rem);
+}
+
+.mastheadTitle {
+  font-family: var(--font-wordmark, Georgia, serif);
+  font-size: clamp(2.3rem, 4.9vw, 4.9rem);
+  font-weight: 400;
+  line-height: 1.11;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+
+/* Для заголовков с очень длинным словом («Ботулинотерапия»): иначе на широком
+   экране слово не помещается в колонку и залезает на фото. */
+.mastheadTitleLong {
+  font-size: clamp(2.1rem, 3.6vw, 3.9rem);
+}
+
+.mastheadCopy > p {
+  max-width: 34ch;
+  margin-block: 1.15rem;
+  color: #e9e3d7;
+  line-height: 1.55;
+}
+
+.mastheadCopy > :last-child {
+  margin-top: 1.4rem;
+}
+
+.mastheadPhoto {
+  position: relative;
+  min-height: clamp(11rem, 56vw, 26rem);
+  overflow: hidden;
+  border: 1px solid rgb(219 198 163 / 36%);
+  border-radius: clamp(1rem, 3vw, 2.15rem);
+  background: #47433b;
+}
+
+.mastheadPhoto img {
+  object-fit: cover;
+  object-position: center 57%;
+}
+
+/* Модель на прозрачном фоне, без рамки. Фото обрезано по линии плеч, и этот срез
+   совпадает с нижней кромкой шапки — плечи остаются целыми, без затуханий. */
+.mastheadFigure {
+  position: relative;
+  container-type: inline-size;
+  display: grid;
+  justify-items: center;
+  align-self: end;
+  /* Всё, что ниже кромки (кольцо, свечение), обрезаем; вверх и вбок — не трогаем. */
+  clip-path: inset(-100vh -100vw 0 -100vw);
+}
+
+/* Рамка видимой части: обрезает только снизу (кольцо и звёзды могут выходить вбок). */
+.figureFrame {
+  width: 100%;
+  min-width: 0;
+  clip-path: inset(-100vh -100vw 0 -100vw);
+}
+
+.figureStage {
+  position: relative;
+  isolation: isolate;
+  margin-inline: auto;
+  /* Модель и украшения — не кликабельны: прозрачные края фото не должны перекрывать кнопки. */
+  pointer-events: none;
+  /* Ширина ограничена и по высоте: вертикальное фото не должно растягивать шапку. */
+  width: min(94%, 34rem, calc(36rem * var(--figure-ratio, 1)));
+}
+
+.figureImage {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* Кольцо отцентровано по голове модели: центр (--ring-x/--ring-y) и диаметр (--ring-d) в % фото.
+   Свечение — вокруг того же центра, звёзды сидят на самом кольце (40° справа сверху и 200° слева).
+   Вертикальные отступы в % высоты, поэтому радиус по вертикали умножаем на пропорции фото. */
+.figureGlow {
+  position: absolute;
+  left: var(--ring-x, 50%);
+  top: var(--ring-y, 45%);
+  z-index: -2;
+  width: calc(var(--ring-d, 88%) * 1.4);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(223 189 130 / 30%), rgb(223 189 130 / 9%) 55%, transparent);
+}
+
+.figureRing {
+  position: absolute;
+  left: var(--ring-x, 50%);
+  top: var(--ring-y, 45%);
+  z-index: -1;
+  width: var(--ring-d, 88%);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border: 1.5px solid rgb(223 189 130 / 55%);
+  border-radius: 50%;
+}
+
+.figureStar {
+  position: absolute;
+  z-index: 1;
+  translate: -50% -50%;
+  filter: drop-shadow(0 0 14px rgb(223 189 130 / 28%));
+}
+
+.figureStarLarge {
+  left: calc(var(--ring-x, 50%) + var(--ring-d, 88%) * 0.383);
+  top: calc(var(--ring-y, 45%) - var(--ring-d, 88%) * 0.321 * var(--figure-ratio, 1));
+  width: clamp(2.2rem, calc(var(--ring-d, 88%) * 0.13), 4.2rem);
+}
+
+.figureStarSmall {
+  left: calc(var(--ring-x, 50%) - var(--ring-d, 88%) * 0.47);
+  top: calc(var(--ring-y, 45%) + var(--ring-d, 88%) * 0.171 * var(--figure-ratio, 1));
+  width: clamp(1.2rem, calc(var(--ring-d, 88%) * 0.07), 2.3rem);
+}
+
+@media (max-width: 759px) {
+  .mastheadFigure {
+    grid-row: 1;
+    margin-top: -2rem;
+  }
+
+  .figureStage {
+    width: min(86%, 22rem, calc(18.5rem * var(--figure-ratio, 1)));
+  }
+
+  /* Тонкая золотая линия-«подставка» под бюстом. */
+  .mastheadFigure::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgb(223 189 130 / 70%) 18%, rgb(223 189 130 / 70%) 82%, transparent);
+  }
+}
+
+@media (min-width: 760px) {
+  .mastheadFigure {
+    margin-bottom: calc(-1 * clamp(2.1rem, 5vw, 4.5rem));
+  }
+
+  /* Одинаковый масштаб моделей — как у портрета до плеч: голова (верх кадра → подбородок)
+     = половина ширины колонки. Высота фото = 50cqw / доля до подбородка; видимая часть — не выше
+     ширины колонки, остальное уходит за кромку шапки. Ширина — не больше колонки
+     (широкие позы с поднятыми руками из-за этого чуть мельче). */
+  .figureFrame {
+    display: flex;
+    justify-content: end;
+    max-height: calc(100cqw * var(--figure-scale, 1));
+  }
+
+  /* scale > 1 увеличивает модель; если она шире колонки — выходит влево (к пустому краю текста),
+     а не вправо к краю экрана. Пока помещается — стоит по центру колонки. */
+  .figureStage {
+    --stage-w: min(
+      calc(100cqw * var(--figure-scale, 1)),
+      calc(50cqw * var(--figure-scale, 1) / var(--chin, 0.5) * var(--figure-ratio, 1))
+    );
+
+    flex: none;
+    width: var(--stage-w);
+    margin-inline: 0 max(0px, calc((100cqw - var(--stage-w)) / 2));
+  }
+}
+
+.catalogTitle {
+  font-size: clamp(2.3rem, 5.2vw, 4.8rem);
+}
+
+.comboOffer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem 1.5rem;
+  padding: clamp(1rem, 2.5vw, 1.75rem);
+  border: 1px solid var(--line);
+  border-inline-start: 3px solid var(--brass-ink);
+  border-radius: 0.75rem;
+  background: var(--white);
+}
+
+.comboOffer h2 {
+  font-size: clamp(1.15rem, 2.5vw, 1.65rem);
+  font-weight: 650;
+}
+
+.comboOffer p {
+  margin-top: 0.3rem;
+  color: var(--muted);
+}
+
+@media (max-width: 759px) {
+  .mastheadPhoto {
+    grid-row: 1;
+  }
+
+  .mastheadTitle {
+    text-wrap: pretty;
+  }
+}
+
+@media (min-width: 760px) {
+  .mastheadInner {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+.textColumns {
+  display: grid;
+  gap: clamp(1.5rem, 4vw, 3.5rem);
+}
+
+@media (min-width: 900px) {
+  .textColumns {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+.subTitle {
+  font-size: clamp(1.15rem, 2.4vw, 1.5rem);
+  font-weight: 650;
+  color: var(--ink);
+}
+
+/* Основной текст: 17 px и темнее приглушённого серого — читается без усилий на кремовом фоне. */
+.bodyText {
+  max-width: 66ch;
+  margin-top: 0.85rem;
+  color: #3d3c38;
+  font-size: 1.0625rem;
+  line-height: 1.65;
+}
+
+.bodyText a {
+  color: var(--brass-ink);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.bulletList {
+  display: grid;
+  gap: 0.6rem;
+  max-width: 66ch;
+  margin-top: 0.9rem;
+  padding-inline-start: 1.15rem;
+  color: #3d3c38;
+  font-size: 1.0625rem;
+  line-height: 1.6;
+  list-style: disc;
+}
+
+.bulletList li::marker {
+  color: var(--brass-ink);
+}
+
+.contraindications {
+  padding: clamp(1.1rem, 3vw, 2rem);
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: var(--white);
+}
+
+/* Обязательное предупреждение (ст. 24 ФЗ «О рекламе»): заметная плашка обычным регистром. */
+.medicalWarning {
+  margin-block: 1.5rem 0.5rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--brass-ink);
+  border-radius: 0.85rem;
+  background: var(--white);
+  color: var(--ink);
+  font-size: clamp(1.05rem, 2vw, 1.25rem);
+  font-weight: 650;
+  line-height: 1.4;
+  text-align: center;
+}
+
+/* На телефоне плавающая кнопка заявки висит в правом нижнем углу:
+   оставляем под неё место, чтобы она не перекрывала кнопки первого экрана. */
+@media (max-width: 767px) {
+  .mastheadCopy > :last-child {
+    padding-inline-end: 4.25rem;
+  }
+}
+
+.priceTableWrap {
+  overflow-x: auto;
+}
+
+.priceTableWrap thead th {
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.priceTableWrap tbody tr {
+  border-top: 1px solid var(--line);
+}
+
+.priceTableWrap tbody th {
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.priceCell {
+  color: var(--ink);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.related p {
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.related ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 1.6rem;
+  margin-top: 0.8rem;
+}
+
+.breadcrumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-bottom: 0.9rem;
+  color: #e8e1d4;
+  font-size: 0.9rem;
+}
+
+.breadcrumbs a {
+  display: inline-block;
+  padding-block: 0.35rem;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.rowLink {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--line);
+  text-underline-offset: 0.2em;
+}
+
+.rowLink:hover {
+  color: var(--brass-ink);
+  text-decoration-color: currentColor;
+}
+
+/* Блок цен — элемент сетки страницы: без min-width: 0 широкая таблица распирает
+   всю страницу на телефоне. */
+.priceBlock {
+  min-width: 0;
+}
+
+/* На телефоне таблица цен с курсами раскладывается в карточки по зонам. */
+@media (max-width: 640px) {
+  .stackedTable thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .stackedTable tbody tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.45rem 1rem;
+    padding: 1rem;
+  }
+
+  .stackedTable tbody th {
+    grid-column: 1 / -1;
+    padding: 0 0 0.2rem;
+    font-size: 1rem;
+  }
+
+  .stackedTable tbody td {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 0.5rem;
+    padding: 0;
+    font-size: 0.95rem;
+  }
+
+  .stackedTable tbody td::before {
+    content: attr(data-label);
+    color: var(--muted);
+    font-size: 0.82rem;
+    font-weight: 500;
+  }
+
+  .stackedTable tbody td:first-of-type {
+    font-size: 1.05rem;
+  }
+
+  .rowLink {
+    display: inline-block;
+    padding-block: 0.35rem;
+  }
+}
+
+.specialistRole {
+  margin-bottom: 0.5rem;
+  color: var(--brass);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.specialistFacts {
+  display: grid;
+  gap: 0.6rem;
+  margin-block: 1rem 0.4rem;
+  color: #e9e3d7;
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+
+.specialistFacts dt {
+  color: var(--brass);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.portrait img {
+  object-position: center 18%;
+}
+
+@media (min-width: 760px) {
+  .portrait {
+    min-height: clamp(22rem, 40vw, 32rem);
+  }
+}
+
+/* ---------- Факты, карточки, шаги ---------- */
+
+.facts ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+
+@media (min-width: 760px) {
+  .facts ul {
+    grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+    gap: 0.75rem;
+  }
+}
+
+.facts li {
+  display: grid;
+  align-content: start;
+  gap: 0.35rem;
+  padding: clamp(0.85rem, 2vw, 1.1rem) clamp(0.9rem, 2vw, 1.2rem) clamp(0.95rem, 2vw, 1.2rem);
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--brass-ink);
+  border-radius: 0.9rem;
+  background: var(--white);
+}
+
+.facts strong {
+  color: var(--ink);
+  font-family: var(--font-wordmark, Georgia, serif);
+  font-size: clamp(1.5rem, 3.2vw, 2.6rem);
+  font-weight: 400;
+  line-height: 1.05;
+}
+
+.facts span {
+  color: #4a4944;
+  font-size: 0.95rem;
+  line-height: 1.4;
+}
+
+.cardColumns {
+  display: grid;
+  gap: 1rem;
+}
+
+@media (min-width: 900px) {
+  .cardColumns {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+.infoCard {
+  padding: clamp(1.25rem, 3vw, 2rem);
+  border: 1px solid var(--line);
+  border-radius: 1.1rem;
+  background: var(--white);
+}
+
+.cardIcon {
+  display: inline-grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin-bottom: 0.9rem;
+  place-items: center;
+  border-radius: 50%;
+  background: #e6d7bb;
+  color: #4f4126;
+}
+
+.cardTitle {
+  color: var(--ink);
+  font-size: clamp(1.45rem, 2.6vw, 2rem);
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+}
+
+.steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 0.85rem;
+  margin-top: 1.25rem;
+  counter-reset: none;
+}
+
+.steps li {
+  display: grid;
+  align-content: start;
+  gap: 0.75rem;
+  padding: 1.2rem 1.25rem 1.3rem;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: var(--white);
+}
+
+.steps p {
+  color: #3d3c38;
+  font-size: 1.0625rem;
+  line-height: 1.55;
+}
+
+.stepNumber {
+  display: inline-grid;
+  width: 2.25rem;
+  height: 2.25rem;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--night);
+  color: var(--brass);
+  font-weight: 700;
+}
+
+/* ---------- Анимация кольца и звёзд за моделью ----------
+   Кольцо проявляется, по нему медленно бежит световой блик; звёзды мерцают вразнобой;
+   свечение чуть «дышит». Только transform/opacity — без нагрузки на отрисовку. */
+@media (prefers-reduced-motion: no-preference) {
+  .figureRing {
+    animation: ringArrive 1.2s cubic-bezier(0.16, 0.68, 0.27, 1) 0.15s both;
+  }
+
+  .figureRing::after {
+    position: absolute;
+    inset: -2px;
+    padding: 2px;
+    border-radius: 50%;
+    background: conic-gradient(
+      from 0turn,
+      transparent 0turn 0.68turn,
+      rgb(255 233 190 / 90%) 0.84turn,
+      transparent 0.97turn
+    );
+    content: "";
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask:
+      linear-gradient(#000 0 0) content-box exclude,
+      linear-gradient(#000 0 0);
+    animation: ringComet 9s linear infinite;
+  }
+
+  .figureStar {
+    animation: starTwinkle 3.6s ease-in-out infinite;
+  }
+
+  .figureStarSmall {
+    animation-duration: 4.4s;
+    animation-delay: -1.7s;
+  }
+
+  .figureGlow {
+    animation: glowBreath 7s ease-in-out infinite;
+  }
+}
+
+@keyframes ringArrive {
+  from {
+    opacity: 0;
+    scale: 0.94;
+  }
+}
+
+@keyframes ringComet {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@keyframes starTwinkle {
+  0%,
+  100% {
+    opacity: 1;
+    scale: 1;
+    rotate: 0deg;
+  }
+  50% {
+    opacity: 0.6;
+    scale: 0.78;
+    rotate: 14deg;
+  }
+}
+
+@keyframes glowBreath {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.72;
+  }
+}

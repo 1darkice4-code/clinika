@@ -2,12 +2,12 @@
 
 import { Pause, Play } from "lucide-react";
 import Image from "next/image";
-import { Children, useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { Children, useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import styles from "./home.module.css";
 
 const interval = 10_000;
 
-type SpecialistPreview = { id: string; name: string; photoUrl: string | null };
+type SpecialistPreview = { id: string; name: string; role?: string; photoUrl: string | null };
 
 export function SpecialistCarousel({ children, specialists }: {
   children: ReactNode;
@@ -57,6 +57,9 @@ export function SpecialistCarousel({ children, specialists }: {
 
   if (slides.length < 2) return <>{children}</>;
 
+  // Полоска под активной кнопкой показывает, сколько осталось до автопереключения.
+  const running = playing && motionAllowed && visible && !hovered && !cardFocused;
+
   return (
     <div
       ref={carousel}
@@ -83,22 +86,31 @@ export function SpecialistCarousel({ children, specialists }: {
           </div>
         ))}
       </div>
-      <div className={styles.specialistControls} aria-label="Выбор специалиста" role="group">
+      <div
+        className={styles.specialistControls}
+        aria-label="Выбор специалиста"
+        role="group"
+        style={{ "--switch-interval": `${interval}ms` } as CSSProperties}
+      >
         <div className={styles.specialistRoster}>
-          {specialists.map(({ id, name, photoUrl }, index) => (
+          {specialists.map(({ id, name, role, photoUrl }, index) => (
             <button
               key={id}
               className={styles.specialistSelector}
               type="button"
               aria-controls={`${slideId}-${index}`}
               aria-pressed={index === active}
+              data-running={running && index === active ? "" : undefined}
               onClick={() => {
                 setActive(index);
                 setPlaying(false);
               }}
             >
-              {photoUrl && <Image src={photoUrl} alt="" width={48} height={48} />}
-              <span>{name}</span>
+              {photoUrl && <Image src={photoUrl} alt="" width={96} height={96} />}
+              <span className={styles.selectorText}>
+                <strong>{name}</strong>
+                {role && <small>{role}</small>}
+              </span>
             </button>
           ))}
         </div>

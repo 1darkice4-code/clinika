@@ -116,9 +116,9 @@
 
 .sectionDescription {
   margin-top: 0.7rem;
-  color: var(--muted);
-  font-size: 0.9rem;
-  line-height: 1.5;
+  color: #3d3c38;
+  font-size: 1.0625rem;
+  line-height: 1.6;
 }
 
 .priceTable {
@@ -193,15 +193,38 @@
   border-top: 1px solid var(--line);
 }
 
+/* Аккордеоны: своя стрелка вместо треугольника браузера, строки повыше. */
 .disclosureList summary {
-  padding: 1rem;
+  position: relative;
+  display: block;
+  padding: 1.15rem 3.25rem 1.15rem 1.25rem;
   color: var(--ink);
   cursor: pointer;
+  font-size: 1.02rem;
   font-weight: 650;
+  line-height: 1.4;
+  list-style: none;
 }
 
-.disclosureList summary::marker {
-  color: var(--brass-ink);
+.disclosureList summary::-webkit-details-marker {
+  display: none;
+}
+
+.disclosureList summary::after {
+  position: absolute;
+  top: 50%;
+  right: 1.35rem;
+  width: 0.6rem;
+  height: 0.6rem;
+  border-right: 2px solid var(--brass-ink);
+  border-bottom: 2px solid var(--brass-ink);
+  content: "";
+  transform: translateY(-70%) rotate(45deg);
+  transition: transform 160ms ease;
+}
+
+.disclosureList details[open] > summary::after {
+  transform: translateY(-30%) rotate(-135deg);
 }
 
 .disclosureList summary:hover {
@@ -209,9 +232,11 @@
 }
 
 .disclosureList p {
-  padding: 0 1rem 1rem;
-  color: var(--muted);
-  line-height: 1.55;
+  max-width: 70ch;
+  padding: 0 1.25rem 1.15rem;
+  color: #3d3c38;
+  font-size: 1rem;
+  line-height: 1.6;
 }
 
 .laserVisit {
@@ -277,4 +302,134 @@
       translate: 0 0.85rem;
     }
   }
+}
+
+.promoNote {
+  max-width: 36ch;
+  margin-top: 1rem;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid rgb(223 189 130 / 45%);
+  border-radius: 0.75rem;
+  background: rgb(223 189 130 / 12%);
+  color: #f2ead9;
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+
+/* Якоря (#prices и др.) не уезжают под закреплённую шапку. */
+.priceSection {
+  scroll-margin-top: 6.5rem;
+}
+
+/* Адрес и телефон в шапках страниц — удобная область нажатия на телефоне. */
+.laserSummary a {
+  padding-block: 0.45rem;
+}
+
+/* ---------- Страница записи: шаги и контакты под формой ---------- */
+
+.bookingInfo {
+  display: grid;
+  gap: 1rem;
+  width: min(100%, 44rem);
+  margin: 1.5rem auto 0;
+}
+
+.bookingSteps {
+  display: grid;
+  gap: 0.75rem;
+}
+
+@media (min-width: 760px) {
+  .bookingSteps {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.bookingSteps li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.8rem;
+  padding: 1rem 1.05rem 1.1rem;
+  border: 1px solid rgb(223 189 130 / 22%);
+  border-radius: 1rem;
+  background: rgb(255 255 255 / 4%);
+}
+
+.bookingSteps li > span {
+  display: inline-grid;
+  width: 2rem;
+  height: 2rem;
+  flex: none;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--brass);
+  color: #2a2117;
+  font-weight: 700;
+}
+
+.bookingSteps strong {
+  display: block;
+  color: var(--white);
+  font-size: 0.98rem;
+  font-weight: 650;
+  line-height: 1.3;
+}
+
+.bookingSteps p {
+  margin-top: 0.3rem;
+  color: #d9d1c3;
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+
+.bookingContacts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.75rem;
+  padding: 1rem 1.15rem;
+  border: 1px solid rgb(223 189 130 / 22%);
+  border-radius: 1rem;
+  color: #f2ede4;
+  font-size: 0.95rem;
+}
+
+.bookingContacts a,
+.bookingContacts p {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  line-height: 1.4;
+}
+
+.bookingContacts svg {
+  flex: none;
+  margin-top: 0.12rem;
+  color: var(--brass);
+}
+
+.bookingContacts small {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-inline-start: 0.5rem;
+  color: var(--brass);
+  font-size: 0.82rem;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.bookingContacts a:hover {
+  color: var(--brass);
+}
+
+.hoursLines {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.1rem 1rem;
+}
+
+.hoursLines > span {
+  white-space: nowrap;
 }

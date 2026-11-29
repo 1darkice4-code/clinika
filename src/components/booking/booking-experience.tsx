@@ -75,6 +75,8 @@ export function BookingAssistantWidget({ address, phone }: { address: string; ph
   const sending = useRef(false);
   const catalogRequest = useRef<Promise<PublicBookingCatalog> | undefined>(undefined);
   const trigger = useRef<HTMLButtonElement>(null);
+  /** Кнопка, которой открыли чат, — на неё вернётся фокус после закрытия. */
+  const opener = useRef<HTMLElement | null>(null);
   const dialog = useRef<HTMLElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const transcript = useRef<HTMLDivElement>(null);
@@ -102,6 +104,15 @@ export function BookingAssistantWidget({ address, phone }: { address: string; ph
   useEffect(() => {
     if (open) heading.current?.focus({ preventScroll: true });
   }, [open]);
+
+  // После первого экрана кнопка сворачивается в кружок и не закрывает таблицы и текст.
+  const [compact, setCompact] = useState(false);
+  useEffect(() => {
+    const update = () => setCompact(window.scrollY > window.innerHeight * 0.6);
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    return () => window.removeEventListener("scroll", update);
+  }, []);
 
   useEffect(() => {
     const viewport = window.visualViewport;
@@ -139,11 +150,18 @@ export function BookingAssistantWidget({ address, phone }: { address: string; ph
     function hideOnEscape(event: KeyboardEvent) {
       if (event.key !== "Escape" || event.defaultPrevented) return;
       setOpen(false);
-      trigger.current?.focus({ preventScroll: true });
+      (opener.current ?? trigger.current)?.focus({ preventScroll: true });
     }
     document.addEventListener("keydown", hideOnEscape);
     return () => document.removeEventListener("keydown", hideOnEscape);
   }, [open]);
+
+  function toggleChat(event: React.MouseEvent<HTMLElement>) {
+    opener.current = event.currentTarget;
+    setOpenedOnce(true);
+    setOpen((visible) => !visible);
+    if (!open) void loadCatalog().catch(() => undefined);
+  }
 
   async function startBooking(selection: ChatBookingSelection) {
     setBusy(true);
@@ -360,15 +378,12 @@ export function BookingAssistantWidget({ address, phone }: { address: string; ph
           aria-haspopup="dialog"
           aria-expanded={open}
           aria-controls={openedOnce ? chatId : undefined}
-          onClick={() => {
-            setOpenedOnce(true);
-            setOpen((visible) => !visible);
-            if (!open) void loadCatalog().catch(() => undefined);
-          }}
-          className="floating-request-button inline-flex min-h-14 items-center gap-2.5 rounded-full px-5 text-sm font-bold focus-visible:outline-2 sm:px-6"
+          data-compact={compact && !open ? "" : undefined}
+          onClick={toggleChat}
+          className="floating-request-button inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-sm font-semibold focus-visible:outline-2"
         >
-          <MessageCircle className="h-5 w-5" aria-hidden="true" />
-          <span className="floating-request-label">Оставить заявку</span>
+          <MessageCircle className="h-[18px] w-[18px]" aria-hidden="true" />
+          <span className="floating-request-label">Помощь</span>
         </button>
       </div>
       {openedOnce && (
@@ -406,7 +421,7 @@ export function BookingAssistantWidget({ address, phone }: { address: string; ph
               aria-label="Закрыть чат"
               onClick={() => {
                 setOpen(false);
-                trigger.current?.focus({ preventScroll: true });
+                (opener.current ?? trigger.current)?.focus({ preventScroll: true });
               }}
               className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-muted"
             >
@@ -432,6 +447,21 @@ export function BookingAssistantWidget({ address, phone }: { address: string; ph
                   Здравствуйте! Я на связи. Могу ответить на вопросы о клинике, подобрать свободное
                   время и записать вас прямо здесь.
                 </p>
+                {(messengers.telegram || messengers.max) && (
+                  <p className="flex flex-wrap items-center gap-x-3 gap-y-1 px-1 text-xs text-muted-foreground">
+                    Удобнее в мессенджере?
+                    {messengers.telegram && (
+                      <a href={messengers.telegram} target="_blank" rel="noreferrer" className="font-semibold text-metal-strong underline underline-offset-4">
+                        Telegram
+                      </a>
+                    )}
+                    {messengers.max && (
+                      <a href={messengers.max} target="_blank" rel="noreferrer" className="font-semibold text-metal-strong underline underline-offset-4">
+                        MAX
+                      </a>
+                    )}
+                  </p>
+                )}
                 {turns.map(({ question, reply }, index) => (
                   <div key={index} className="space-y-2">
                     <p className="ml-auto max-w-[90%] break-words rounded-2xl rounded-tr-sm border border-metal px-3.5 py-2.5 text-sm">
