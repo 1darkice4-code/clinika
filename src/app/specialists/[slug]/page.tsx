@@ -23,6 +23,7 @@ import {
 import { breadcrumbNode, clinicNode, CLINIC_ID, jsonLdGraph, webPageNode, websiteNode } from "@/lib/clinic-structured-data";
 import { prisma } from "@/lib/prisma";
 import { MastheadFigure } from "@/components/direction/masthead-figure";
+import { LASER_SPECIALIST } from "@/domain/specialist/laser-specialist";
 import { SPECIALIST_CUTOUT, SPECIALIST_PHOTO_FALLBACK } from "@/domain/specialist/photos";
 import { formatPrice } from "@/lib/utils";
 
@@ -218,6 +219,26 @@ export default async function SpecialistPage({ params }: PageProps) {
         </section>
 
         <div className={`${home.shell} ${styles.priceContent}`}>
+          {specialist.slug === LASER_SPECIALIST.slug && (
+            <section className={styles.priceSection} aria-labelledby="specialist-visit">
+              <h2 id="specialist-visit" className={`${home.title} ${styles.sectionTitle}`}>Как проходит приём</h2>
+              <p className={direction.bodyText}>
+                Нина Андреевна проводит лазерную эпиляцию лица, рук, ног, подмышек и зоны бикини.
+                Если вас беспокоит состояние кожи, в клинике можно записаться на консультацию к{" "}
+                <Link href="/dermatolog-kosmetolog" className={home.textLink}>врачу-дерматологу</Link>.
+              </p>
+              <ol className={direction.steps}>
+                {LASER_SPECIALIST.appointmentSteps.map((step, index) => (
+                  <li key={step.title}>
+                    <span className={direction.stepNumber} aria-hidden="true">{index + 1}</span>
+                    <strong>{step.title}</strong>
+                    <p>{step.text}</p>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          )}
+
           {rows.length > 0 && (
             <section className={`${styles.priceSection} ${direction.priceBlock}`} aria-labelledby="specialist-services">
               <h2 id="specialist-services" className={`${home.title} ${styles.sectionTitle}`}>Услуги и цены</h2>

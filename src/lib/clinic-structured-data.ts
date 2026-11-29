@@ -14,7 +14,7 @@ export type ClinicSchemaContacts = {
   phone: string;
   address: string;
   email?: string;
-  /** Часы работы из настроек CRM: { weekdays: "09:00-21:00", weekend: "10:00-18:00" }. */
+  /** Часы работы из настроек CRM. В публичном расписании используются будни. */
   workingHours?: unknown;
   /** Ссылки на профили клиники (ВКонтакте, Telegram-канал, карты, ПроДокторов). */
   sameAs?: readonly string[];
@@ -22,36 +22,20 @@ export type ClinicSchemaContacts = {
 
 const HOURS = /^(\d{2}:\d{2})\s*[-–]\s*(\d{2}:\d{2})$/;
 
-function openingHours(value: unknown) {
-  if (!value || typeof value !== "object") return [];
-  const record = value as Record<string, unknown>;
-  const groups: [string, string[]][] = [
-    ["weekdays", ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"]],
-    ["weekend", ["Saturday", "Sunday"]]
-  ];
-  return groups.flatMap(([key, days]) => {
-    const match = typeof record[key] === "string" ? HOURS.exec((record[key] as string).trim()) : null;
-    return match ? [{ "@type": "OpeningHoursSpecification", dayOfWeek: days, opens: match[1], closes: match[2] }] : [];
-  });
+function weekdayHours(value: unknown) {
+  if (!value || typeof value !== "object") return null;
+  const { weekdays } = value as { weekdays?: unknown };
+  return typeof weekdays === "string" ? HOURS.exec(weekdays.trim()) : null;
 }
 
-/** Часы работы для показа людям: ["Пн–Пт: 09:00–21:00", "Сб–Вс: 10:00–18:00"]. */
 export function formatWorkingHours(value: unknown): string[] {
-  if (!value || typeof value !== "object") return [];
-  const record = value as Record<string, unknown>;
-  const groups: [string, string][] = [
-    ["weekdays", "Пн–Пт"],
-    ["weekend", "Сб–Вс"]
-  ];
-  return groups.flatMap(([key, label]) => {
-    const match = typeof record[key] === "string" ? HOURS.exec((record[key] as string).trim()) : null;
-    return match ? [`${label}: ${match[1]}–${match[2]}`] : [];
-  });
+  const hours = weekdayHours(value);
+  return hours ? [`Пн–Пт: ${hours[1]}–${hours[2]}`] : [];
 }
 
 export function clinicNode(contacts: ClinicSchemaContacts) {
   const [locality, ...street] = contacts.address.split(",").map((part) => part.trim());
-  const hours = openingHours(contacts.workingHours);
+  const hours = weekdayHours(contacts.workingHours);
   return {
     "@type": "MedicalClinic",
     "@id": CLINIC_ID,
@@ -73,7 +57,18 @@ export function clinicNode(contacts: ClinicSchemaContacts) {
     medicalSpecialty: "Dermatology",
     priceRange: "₽₽",
     currenciesAccepted: "RUB",
-    ...(hours.length ? { openingHoursSpecification: hours } : {}),
+    ...(hours
+      ? {
+          openingHoursSpecification: [
+            {
+              "@type": "OpeningHoursSpecification",
+              dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
+              opens: hours[1],
+              closes: hours[2]
+            }
+          ]
+        }
+      : {}),
     ...(contacts.sameAs?.length ? { sameAs: [...contacts.sameAs] } : {})
   };
 }

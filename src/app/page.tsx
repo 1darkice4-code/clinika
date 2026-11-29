@@ -1,4 +1,3 @@
-import type { CSSProperties } from "react";
 import type { Metadata } from "next";
 import { ArrowRight, ArrowUpRight, Mail, MapPin, Phone, Plus, Star } from "lucide-react";
 import Image from "next/image";
@@ -19,6 +18,7 @@ import {
 } from "@/domain/service/current-price-list";
 import { LASER_COMBO } from "@/domain/service/laser-combo";
 import { FEATURED_SPECIALIST } from "@/domain/specialist/featured-specialist";
+import { LASER_SPECIALIST } from "@/domain/specialist/laser-specialist";
 import { SPECIALIST_PHOTO_FALLBACK } from "@/domain/specialist/photos";
 import { buildDirectionsUrl, buildMapEmbedUrl } from "@/lib/map";
 import { prisma } from "@/lib/prisma";
@@ -373,20 +373,12 @@ export default async function HomePage({
               ) : promoActive ? (
               <details className={styles.service} data-testid="service-card">
                 <summary className={styles.serviceSummary}>
-                  <span className={`${styles.serviceMedia} ${styles.serviceMediaModel}`}>
-                    <span
-                      className={styles.serviceRing}
-                      aria-hidden="true"
-                      style={{ "--ring-x": "55.8%", "--ring-y": "47.6%", "--ring-d": "42.9%" } as CSSProperties}
-                    />
+                  <span className={styles.serviceMedia}>
                     <Image
-                      src="/clinic/model-laser-goggles-2.webp"
+                      src="/clinic/treatment-room.webp"
                       alt=""
-                      width={1126}
-                      height={1325}
-                      sizes="(min-width: 900px) 24vw, (min-width: 620px) 40vw, 80vw"
-                      className={styles.serviceModel}
-                      style={{ "--card-h": "92%" } as CSSProperties}
+                      fill
+                      sizes="(min-width: 900px) 34vw, (min-width: 620px) 50vw, 94vw"
                     />
                   </span>
                   <span className={styles.serviceInfo}>
@@ -434,7 +426,8 @@ export default async function HomePage({
                 }))}
               >
                 {specialistCards.map(({ specialist, name, photo }) => {
-                  const isLaserSpecialist = specialist.slug === "nina-andreevna";
+                  const isLaserSpecialist = specialist.slug === LASER_SPECIALIST.slug;
+                  const description = isLaserSpecialist ? LASER_SPECIALIST.cardDescription : specialist.description;
                   return (
                     <article key={specialist.id} className={styles.doctorGrid}>
                       {photo?.publicUrl && (
@@ -452,7 +445,7 @@ export default async function HomePage({
                       <div className={styles.doctorCopy}>
                         <p className={styles.position}>{specialist.position}</p>
                         <h3 className={styles.title}>{name}</h3>
-                        {!isLaserSpecialist && <p className={styles.doctorDescription}>{specialist.description}</p>}
+                        <p className={styles.doctorDescription}>{description}</p>
                         <dl className={styles.credentials}>
                           <div>
                             <dt>Стаж</dt>
