@@ -92,30 +92,6 @@ const laserZones = popularZones.flatMap(({ slug, label }) => {
   return zone ? [{ slug, label, price: zone.prices.one }] : [];
 });
 
-const roomPhotos = [
-  {
-    src: "/clinic/consultation-room.webp",
-    alt: "Белое кресло и графитовые стены в процедурном кабинете «Сияния»",
-    label: "Процедурный кабинет",
-    width: 1800,
-    height: 1201
-  },
-  {
-    src: "/clinic/massage-room.webp",
-    alt: "Массажный стол и кресло в кабинете «Сияния»",
-    label: "Кабинет массажа",
-    width: 1440,
-    height: 1080
-  },
-  {
-    src: "/clinic/laser-equipment.webp",
-    alt: "Аппарат для лазерной эпиляции рядом с кушеткой",
-    label: "Лазерное оборудование",
-    width: 1160,
-    height: 1547
-  }
-];
-
 type Price = { priceExact: number | null; priceFrom: number | null };
 
 function priceFloor(services: Price[]) {
@@ -528,25 +504,6 @@ export default async function HomePage({
                 <p className={styles.reviewNote}>Отзывы сокращены без изменения смысла.</p>
               </>
             )}
-          </div>
-        </section>
-
-        <section id="interior" className={styles.gallery} aria-label="Фотографии клиники">
-          <div className={styles.shell}>
-            <div className={styles.galleryGrid}>
-              {roomPhotos.map((photo) => (
-                <figure key={photo.src}>
-                  <Image
-                    src={photo.src}
-                    alt={photo.alt}
-                    width={photo.width}
-                    height={photo.height}
-                    sizes="(min-width: 900px) 33vw, (min-width: 620px) 50vw, calc(100vw - 40px)"
-                  />
-                  <figcaption>{photo.label}</figcaption>
-                </figure>
-              ))}
-            </div>
           </div>
         </section>
 
