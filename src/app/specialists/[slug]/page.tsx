@@ -22,13 +22,10 @@ import {
 } from "@/domain/service/current-price-list";
 import { breadcrumbNode, clinicNode, CLINIC_ID, jsonLdGraph, webPageNode, websiteNode } from "@/lib/clinic-structured-data";
 import { prisma } from "@/lib/prisma";
+import { MastheadFigure } from "@/components/direction/masthead-figure";
+import { SPECIALIST_CUTOUT, SPECIALIST_PHOTO_FALLBACK } from "@/domain/specialist/photos";
 import { formatPrice } from "@/lib/utils";
 
-/** Фото из папки public, если в CRM фото специалиста не загружено. */
-const PHOTO_FALLBACK: Record<string, string> = {
-  "nina-andreevna": "/doctors/nina-andreevna.png",
-  "svetlana-nersisyan": "/doctors/svetlana-nersisyan-hd.webp"
-};
 
 type ServiceRow = { name: string; price: string; href: string };
 
@@ -94,7 +91,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       url: path,
       title,
       description,
-      images: [{ url: specialist.photo?.publicUrl ?? PHOTO_FALLBACK[specialist.slug] ?? "/clinic/treatment-room.webp", alt: name }]
+      images: [{ url: specialist.photo?.publicUrl ?? SPECIALIST_PHOTO_FALLBACK[specialist.slug]?.src ?? "/clinic/treatment-room.webp", alt: name }]
     }
   };
 }
@@ -162,7 +159,8 @@ export default async function SpecialistPage({ params }: PageProps) {
   const bookingHref = isLaser
     ? "/booking?booking=laser"
     : "/booking?booking=doctor&service=cosmetologist-consultation";
-  const photoUrl = specialist.photo?.publicUrl ?? PHOTO_FALLBACK[specialist.slug] ?? null;
+  const photoUrl = specialist.photo?.publicUrl ?? SPECIALIST_PHOTO_FALLBACK[specialist.slug]?.src ?? null;
+  const cutout = specialist.photo?.publicUrl ? undefined : SPECIALIST_CUTOUT[specialist.slug];
 
   return (
     <ClinicPage phone={schemaContacts.phone} address={schemaContacts.address} email={schemaContacts.email} bookingHref={bookingHref}>
@@ -202,7 +200,16 @@ export default async function SpecialistPage({ params }: PageProps) {
                 </a>
               </div>
             </div>
-            {photoUrl && (
+            {cutout ? (
+              <MastheadFigure
+                src={cutout.src}
+                alt={SPECIALIST_PHOTO_FALLBACK[specialist.slug]?.alt ?? fullName}
+                width={cutout.width}
+                height={cutout.height}
+                chin={cutout.chin}
+                ring={cutout.ring}
+              />
+            ) : photoUrl && (
               <div className={`${direction.mastheadPhoto} ${direction.portrait}`}>
                 <Image src={photoUrl} alt={specialist.photo?.alt ?? fullName} fill sizes="(max-width: 760px) 100vw, 40vw" preload />
               </div>

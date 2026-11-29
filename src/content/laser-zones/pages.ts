@@ -8,7 +8,7 @@ export const bikiniPage = buildLaserZonePage({
     cutout: true,
     width: 664,
     height: 1330,
-    focusX: 50,
+    ring: { x: 58.0, y: 21.3, d: 66.4 },
     chin: 0.5,
     scale: 1.25
   },
@@ -48,7 +48,7 @@ export const bikiniPage = buildLaserZonePage({
   questions: [
     {
       question: "Кто проводит процедуру?",
-      answer: "Нина Андреевна — специалист по лазерной эпиляции с 10-летним опытом в эстетических процедурах. Процедура проходит в отдельном кабинете."
+      answer: "Нина Андреевна Коротова — специалист по лазерной эпиляции с 10-летним опытом в эстетических процедурах. Процедура проходит в отдельном кабинете."
     },
     {
       question: "Сколько длится сеанс?",
@@ -83,7 +83,7 @@ export const podmyshkiPage = buildLaserZonePage({
     cutout: true,
     width: 1548,
     height: 1730,
-    focusX: 50,
+    ring: { x: 46.9, y: 39.5, d: 73.0 },
     chin: 0.33
   },
   title: "Лазерная эпиляция подмышек в Чите",
@@ -143,7 +143,7 @@ export const nogiPage = buildLaserZonePage({
     cutout: true,
     width: 1234,
     height: 1193,
-    focusX: 56,
+    ring: { x: 53.1, y: 41.1, d: 65.3 },
     chin: 0.5
   },
   title: "Лазерная эпиляция ног в Чите",
@@ -213,7 +213,7 @@ export const litsoPage = buildLaserZonePage({
     cutout: true,
     width: 1560,
     height: 1414,
-    focusX: 50,
+    ring: { x: 61.3, y: 55.2, d: 83.5 },
     chin: 0.46
   },
   sections: [
@@ -270,7 +270,7 @@ export const rukiPage = buildLaserZonePage({
     cutout: true,
     width: 1322,
     height: 1821,
-    focusX: 58,
+    ring: { x: 65.8, y: 36.6, d: 80.4 },
     chin: 0.5
   },
   title: "Лазерная эпиляция рук в Чите",
@@ -323,7 +323,7 @@ export const muzhskayaPage = buildLaserZonePage({
     cutout: true,
     width: 1335,
     height: 1384,
-    focusX: 52,
+    ring: { x: 64.9, y: 39.2, d: 64.2 },
     chin: 0.33,
     scale: 1.25
   },

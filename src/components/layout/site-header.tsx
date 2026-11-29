@@ -234,7 +234,7 @@ export function SiteHeader({
         className={cn("site-header-spacer hidden", !cinematic && "sm:block")}
         aria-hidden="true"
       />
-      <BookingAssistantWidget phone={phone} address={address} bookingHref={bookingHref} />
+      <BookingAssistantWidget phone={phone} address={address} />
 
       {/* Mobile overlay — rendered outside <header> so the header's backdrop-filter
           doesn't become the containing block for this position:fixed layer. */}

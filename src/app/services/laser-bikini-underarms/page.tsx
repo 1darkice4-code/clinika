@@ -119,14 +119,14 @@ export default async function LaserComboPage({
           <section className={styles.specialist} aria-labelledby="combo-specialist">
             <Image
               src="/doctors/nina-andreevna.png"
-              alt="Нина Андреевна"
+              alt="Специалист по лазерной эпиляции Нина Андреевна Коротова"
               width={240}
               height={320}
               sizes="(max-width: 450px) 30vw, 150px"
             />
             <div>
               <p>Специалист по лазерной эпиляции</p>
-              <h2 id="combo-specialist">Нина Андреевна</h2>
+              <h2 id="combo-specialist">Нина Андреевна Коротова</h2>
               <p>Сургутский медицинский колледж</p>
               <Link href="/specialists/nina-andreevna" className={home.textLink}>
                 О специалисте

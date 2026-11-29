@@ -1,6 +1,7 @@
 import { ArrowRight, MapPin } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import type { CSSProperties } from "react";
 import { CompassStar } from "@/components/direction/masthead-figure";
 import styles from "./home.module.css";
 
@@ -35,7 +36,18 @@ export function ClinicHero({
       <div className={styles.heroShade} aria-hidden="true" />
       <div className={styles.heroLight} aria-hidden="true" />
       <div className={styles.heroContent}>
-        <div className={styles.heroModel}>
+        <div
+          className={styles.heroModel}
+          style={
+            {
+              "--ring-x": "58.6%",
+              "--ring-y": "39.0%",
+              "--ring-y-m": "57.1%",
+              "--ring-d": "94.7%",
+              "--hero-ratio": 0.6825
+            } as CSSProperties
+          }
+        >
           <span className={styles.heroModelGlow} aria-hidden="true" />
           <span className={styles.heroModelRing} aria-hidden="true" />
           <CompassStar className={`${styles.heroModelStar} ${styles.heroModelStarLarge}`} />

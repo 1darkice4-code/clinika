@@ -34,7 +34,7 @@ export const konturnayaPlastika: DirectionContent = {
     cutout: true,
     width: 1470,
     height: 1808,
-    focusX: 60,
+    ring: { x: 65.5, y: 41.1, d: 81.1 },
     chin: 0.45
   },
   shareImage: { src: "/clinic/consultation-room.webp", alt: "Кабинет врача-косметолога клиники «Сияние»" },

@@ -19,6 +19,7 @@ import {
 } from "@/domain/service/current-price-list";
 import { LASER_COMBO } from "@/domain/service/laser-combo";
 import { FEATURED_SPECIALIST } from "@/domain/specialist/featured-specialist";
+import { SPECIALIST_PHOTO_FALLBACK } from "@/domain/specialist/photos";
 import { buildDirectionsUrl, buildMapEmbedUrl } from "@/lib/map";
 import { prisma } from "@/lib/prisma";
 import { formatPrice } from "@/lib/utils";
@@ -149,11 +150,13 @@ export default async function HomePage({
   const { categories, specialists, reviews, settings } = await getHomeData();
   const specialistCards = specialists.map((specialist) => {
     const name = `${specialist.firstName} ${specialist.lastName}`.trim();
+    const fallback = SPECIALIST_PHOTO_FALLBACK[specialist.slug];
     const photo =
       specialist.slug === FEATURED_SPECIALIST.slug &&
       (!specialist.photo?.publicUrl || specialist.photo.publicUrl === "/doctors/svetlana-nersisyan.jpg")
         ? FEATURED_SPECIALIST.photo
-        : specialist.photo;
+        : (specialist.photo ??
+          (fallback ? { publicUrl: fallback.src, alt: fallback.alt, width: fallback.width, height: fallback.height } : null));
     return { specialist, name, photo };
   });
   const phone = settings?.phone || CLINIC_CONTACTS.phone;
@@ -224,16 +227,12 @@ export default async function HomePage({
 <div className={styles.serviceList}>
               <details className={styles.service} data-testid="service-card">
                 <summary className={styles.serviceSummary}>
-                  <span className={`${styles.serviceMedia} ${styles.serviceMediaModel}`}>
-                    <span className={styles.serviceRing} aria-hidden="true" />
+                  <span className={styles.serviceMedia}>
                     <Image
-                      src="/clinic/model-dermatolog.webp"
+                      src="/clinic/consultation-room.webp"
                       alt=""
-                      width={1600}
-                      height={1436}
-                      sizes="(min-width: 900px) 24vw, (min-width: 620px) 40vw, 80vw"
-                      className={styles.serviceModel}
-                      style={{ "--card-h": "78%" } as CSSProperties}
+                      fill
+                      sizes="(min-width: 900px) 34vw, (min-width: 620px) 50vw, 94vw"
                     />
                   </span>
                   <span className={styles.serviceInfo}>
@@ -298,16 +297,12 @@ export default async function HomePage({
               </details>
               <details className={styles.service} data-testid="service-card">
                 <summary className={styles.serviceSummary}>
-                  <span className={`${styles.serviceMedia} ${styles.serviceMediaModel}`}>
-                    <span className={styles.serviceRing} aria-hidden="true" />
+                  <span className={styles.serviceMedia}>
                     <Image
-                      src="/clinic/model-laser-nogi-2.webp"
+                      src="/clinic/laser-equipment.webp"
                       alt=""
-                      width={1234}
-                      height={1193}
-                      sizes="(min-width: 900px) 24vw, (min-width: 620px) 40vw, 80vw"
-                      className={styles.serviceModel}
-                      style={{ "--card-h": "92%" } as CSSProperties}
+                      fill
+                      sizes="(min-width: 900px) 34vw, (min-width: 620px) 50vw, 94vw"
                     />
                   </span>
                   <span className={styles.serviceInfo}>
@@ -379,7 +374,11 @@ export default async function HomePage({
               <details className={styles.service} data-testid="service-card">
                 <summary className={styles.serviceSummary}>
                   <span className={`${styles.serviceMedia} ${styles.serviceMediaModel}`}>
-                    <span className={styles.serviceRing} aria-hidden="true" />
+                    <span
+                      className={styles.serviceRing}
+                      aria-hidden="true"
+                      style={{ "--ring-x": "55.8%", "--ring-y": "47.6%", "--ring-d": "42.9%" } as CSSProperties}
+                    />
                     <Image
                       src="/clinic/model-laser-goggles-2.webp"
                       alt=""
@@ -387,7 +386,7 @@ export default async function HomePage({
                       height={1325}
                       sizes="(min-width: 900px) 24vw, (min-width: 620px) 40vw, 80vw"
                       className={styles.serviceModel}
-                      style={{ "--card-h": "125%" } as CSSProperties}
+                      style={{ "--card-h": "92%" } as CSSProperties}
                     />
                   </span>
                   <span className={styles.serviceInfo}>
@@ -431,7 +430,7 @@ export default async function HomePage({
               <h2 id="specialists-title" className={`${styles.title} ${styles.specialistsTitle}`}>Специалисты клиники</h2>
               <SpecialistCarousel
                 specialists={specialistCards.map(({ specialist, name, photo }) => ({
-                  id: specialist.id, name, photoUrl: photo?.publicUrl ?? null
+                  id: specialist.id, name, role: specialist.position, photoUrl: photo?.publicUrl ?? null
                 }))}
               >
                 {specialistCards.map(({ specialist, name, photo }) => {
@@ -507,14 +506,27 @@ export default async function HomePage({
                 <div className={styles.reviews}>
                   {reviews.map((review) => (
                     <figure key={review.id} className={styles.review}>
-                      <span className={styles.rating} aria-label={`Оценка ${review.rating} из 5`}>
-                        <Star aria-hidden="true" size={16} fill="currentColor" /> {review.rating}/5
-                      </span>
-                      <blockquote>«{review.text}»</blockquote>
+                      <div className={styles.reviewTop}>
+                        <span className={styles.rating} role="img" aria-label={`Оценка ${review.rating} из 5`}>
+                          {Array.from({ length: 5 }, (_, index) => (
+                            <Star
+                              key={index}
+                              aria-hidden="true"
+                              size={17}
+                              fill={index < review.rating ? "currentColor" : "none"}
+                            />
+                          ))}
+                        </span>
+                        {review.source && <span className={styles.reviewSource}>{review.source}</span>}
+                      </div>
+                      <blockquote>{review.text}</blockquote>
                       <figcaption>
-                        <span>{review.clientDisplayName}</span>
-                        <span>
-                          {review.source} · {reviewDate.format(review.reviewDate)}
+                        <span className={styles.reviewAvatar} aria-hidden="true">
+                          {review.clientDisplayName.trim().charAt(0).toUpperCase()}
+                        </span>
+                        <span className={styles.reviewAuthor}>
+                          <strong>{review.clientDisplayName}</strong>
+                          <span>{reviewDate.format(review.reviewDate)}</span>
                         </span>
                       </figcaption>
                     </figure>

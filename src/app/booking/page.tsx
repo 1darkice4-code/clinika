@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
-import { Phone } from "lucide-react";
+import { ArrowUpRight, Clock, MapPin, Phone } from "lucide-react";
 import { BookingForm } from "@/components/booking/booking-form";
 import { readCampaignQuery } from "@/domain/analytics/attribution";
-import { getPublicBookingCatalog } from "@/domain/booking/public-catalog";
+import { getPublicBookingCatalog, getPublicContacts } from "@/domain/booking/public-catalog";
+import { formatWorkingHours } from "@/lib/clinic-structured-data";
+import { buildDirectionsUrl } from "@/lib/map";
 import { CURRENT_PROMO, isPromoActive, promoOffers } from "@/domain/promo/current-promo";
 import { LASER_COMBO, LASER_COMBO_SLUGS } from "@/domain/service/laser-combo";
 import { prisma } from "@/lib/prisma";
@@ -22,7 +24,7 @@ export default async function BookingPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const [{ services, specialists, bookingDate, contacts }, query, marketingConsent] =
+  const [{ services, specialists, bookingDate, contacts }, query, marketingConsent, publicContacts] =
     await Promise.all([
       getPublicBookingCatalog(),
       searchParams,
@@ -30,8 +32,10 @@ export default async function BookingPage({
         where: { type: "MARKETING_CONSENT", status: "PUBLISHED" },
         orderBy: { publishedAt: "desc" },
         select: { slug: true, version: true }
-      })
+      }),
+      getPublicContacts()
     ]);
+  const workingHours = formatWorkingHours(publicContacts.workingHours);
   const initialService = services.find((service) => service.slug === query.service);
   const initialDirection =
     initialService?.requiresResourceId || query.booking === "laser" ? "laser" : "doctor";
@@ -86,6 +90,59 @@ export default async function BookingPage({
               specialists={specialists}
             />
           </div>
+
+          {/* Что будет после записи и как добраться — чтобы под формой не было пустого поля. */}
+          <section className={styles.bookingInfo} aria-labelledby="booking-steps-title">
+            <h2 id="booking-steps-title" className="sr-only">Как проходит запись</h2>
+            <ol className={styles.bookingSteps}>
+              <li>
+                <span aria-hidden="true">1</span>
+                <div>
+                  <strong>Выберите услугу и время</strong>
+                  <p>Онлайн, за пару минут.</p>
+                </div>
+              </li>
+              <li>
+                <span aria-hidden="true">2</span>
+                <div>
+                  <strong>Администратор подтвердит запись</strong>
+                  <p>Свяжется с вами и уточнит время.</p>
+                </div>
+              </li>
+              <li>
+                <span aria-hidden="true">3</span>
+                <div>
+                  <strong>Приходите в клинику</strong>
+                  <p>Перед процедурой специалист осмотрит кожу и проверит противопоказания.</p>
+                </div>
+              </li>
+            </ol>
+            <div className={styles.bookingContacts}>
+              <a href={buildDirectionsUrl(contacts.address)} target="_blank" rel="noreferrer">
+                <MapPin size={17} aria-hidden="true" />
+                <span>
+                  {contacts.address}
+                  <small>
+                    Построить маршрут <ArrowUpRight size={13} aria-hidden="true" />
+                  </small>
+                </span>
+              </a>
+              {workingHours.length > 0 && (
+                <p>
+                  <Clock size={17} aria-hidden="true" />
+                  <span className={styles.hoursLines}>
+                    {workingHours.map((line) => (
+                      <span key={line}>{line}</span>
+                    ))}
+                  </span>
+                </p>
+              )}
+              <a href={`tel:${contacts.phone}`}>
+                <Phone size={17} aria-hidden="true" />
+                <span>{contacts.phone}</span>
+              </a>
+            </div>
+          </section>
         </div>
       </main>
     </ClinicPage>

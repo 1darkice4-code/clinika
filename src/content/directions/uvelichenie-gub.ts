@@ -35,7 +35,7 @@ export const uvelichenieGub: DirectionContent = {
     cutout: true,
     width: 1600,
     height: 1696,
-    focusX: 57,
+    ring: { x: 55.9, y: 56.6, d: 100.0 },
     chin: 0.54
   },
   shareImage: { src: "/clinic/consultation-room.webp", alt: "Кабинет врача-косметолога клиники «Сияние»" },

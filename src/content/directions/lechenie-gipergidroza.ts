@@ -31,7 +31,7 @@ export const lechenieGipergidroza: DirectionContent = {
     cutout: true,
     width: 1553,
     height: 1709,
-    focusX: 54,
+    ring: { x: 51.3, y: 35.9, d: 64.7 },
     chin: 0.3
   },
   shareImage: { src: "/clinic/treatment-room.webp", alt: "Процедурный кабинет клиники «Сияние»" },

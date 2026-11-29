@@ -87,27 +87,29 @@
   height: auto;
 }
 
+/* Кольцо отцентровано по голове модели: центр (--ring-x/--ring-y) и диаметр (--ring-d) в % фото.
+   Свечение — вокруг того же центра, звёзды сидят на самом кольце (40° справа сверху и 200° слева).
+   Вертикальные отступы в % высоты, поэтому радиус по вертикали умножаем на пропорции фото. */
 .figureGlow {
   position: absolute;
   left: var(--ring-x, 50%);
-  top: 6%;
+  top: var(--ring-y, 45%);
   z-index: -2;
-  /* Для широкого фото (сидящая модель) свечение и кольцо считаются от высоты, а не от ширины. */
-  width: min(118%, calc(130% / var(--figure-ratio, 1)));
+  width: calc(var(--ring-d, 88%) * 1.4);
   aspect-ratio: 1;
-  translate: -50% 0;
+  translate: -50% -50%;
   border-radius: 50%;
   background: radial-gradient(closest-side, rgb(223 189 130 / 30%), rgb(223 189 130 / 9%) 55%, transparent);
 }
 
 .figureRing {
   position: absolute;
-  left: var(--ring-x, 53%);
-  top: 9%;
+  left: var(--ring-x, 50%);
+  top: var(--ring-y, 45%);
   z-index: -1;
-  width: min(88%, calc(100% / var(--figure-ratio, 1)));
+  width: var(--ring-d, 88%);
   aspect-ratio: 1;
-  translate: -50% 0;
+  translate: -50% -50%;
   border: 1.5px solid rgb(223 189 130 / 55%);
   border-radius: 50%;
 }
@@ -115,19 +117,20 @@
 .figureStar {
   position: absolute;
   z-index: 1;
+  translate: -50% -50%;
   filter: drop-shadow(0 0 14px rgb(223 189 130 / 28%));
 }
 
 .figureStarLarge {
-  top: 4%;
-  right: -2%;
-  width: clamp(2.6rem, 6vw, 4.2rem);
+  left: calc(var(--ring-x, 50%) + var(--ring-d, 88%) * 0.383);
+  top: calc(var(--ring-y, 45%) - var(--ring-d, 88%) * 0.321 * var(--figure-ratio, 1));
+  width: clamp(2.2rem, calc(var(--ring-d, 88%) * 0.13), 4.2rem);
 }
 
 .figureStarSmall {
-  top: 30%;
-  left: -1%;
-  width: clamp(1.5rem, 3.4vw, 2.2rem);
+  left: calc(var(--ring-x, 50%) - var(--ring-d, 88%) * 0.47);
+  top: calc(var(--ring-y, 45%) + var(--ring-d, 88%) * 0.171 * var(--figure-ratio, 1));
+  width: clamp(1.2rem, calc(var(--ring-d, 88%) * 0.07), 2.3rem);
 }
 
 @media (max-width: 759px) {
@@ -289,6 +292,14 @@
   font-weight: 650;
   line-height: 1.4;
   text-align: center;
+}
+
+/* На телефоне плавающая кнопка заявки висит в правом нижнем углу:
+   оставляем под неё место, чтобы она не перекрывала кнопки первого экрана. */
+@media (max-width: 767px) {
+  .mastheadCopy > :last-child {
+    padding-inline-end: 4.25rem;
+  }
 }
 
 .priceTableWrap {
@@ -564,4 +575,85 @@
   background: var(--night);
   color: var(--brass);
   font-weight: 700;
+}
+
+/* ---------- Анимация кольца и звёзд за моделью ----------
+   Кольцо проявляется, по нему медленно бежит световой блик; звёзды мерцают вразнобой;
+   свечение чуть «дышит». Только transform/opacity — без нагрузки на отрисовку. */
+@media (prefers-reduced-motion: no-preference) {
+  .figureRing {
+    animation: ringArrive 1.2s cubic-bezier(0.16, 0.68, 0.27, 1) 0.15s both;
+  }
+
+  .figureRing::after {
+    position: absolute;
+    inset: -2px;
+    padding: 2px;
+    border-radius: 50%;
+    background: conic-gradient(
+      from 0turn,
+      transparent 0turn 0.68turn,
+      rgb(255 233 190 / 90%) 0.84turn,
+      transparent 0.97turn
+    );
+    content: "";
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask:
+      linear-gradient(#000 0 0) content-box exclude,
+      linear-gradient(#000 0 0);
+    animation: ringComet 9s linear infinite;
+  }
+
+  .figureStar {
+    animation: starTwinkle 3.6s ease-in-out infinite;
+  }
+
+  .figureStarSmall {
+    animation-duration: 4.4s;
+    animation-delay: -1.7s;
+  }
+
+  .figureGlow {
+    animation: glowBreath 7s ease-in-out infinite;
+  }
+}
+
+@keyframes ringArrive {
+  from {
+    opacity: 0;
+    scale: 0.94;
+  }
+}
+
+@keyframes ringComet {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@keyframes starTwinkle {
+  0%,
+  100% {
+    opacity: 1;
+    scale: 1;
+    rotate: 0deg;
+  }
+  50% {
+    opacity: 0.6;
+    scale: 0.78;
+    rotate: 14deg;
+  }
+}
+
+@keyframes glowBreath {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.72;
+  }
 }

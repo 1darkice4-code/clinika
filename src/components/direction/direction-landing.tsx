@@ -219,7 +219,7 @@ export function DirectionLanding({
                 alt={content.image.alt}
                 width={content.image.width ?? 848}
                 height={content.image.height ?? 736}
-                focusX={content.image.focusX}
+                ring={content.image.ring}
                 chin={content.image.chin}
                 scale={content.image.scale}
               />

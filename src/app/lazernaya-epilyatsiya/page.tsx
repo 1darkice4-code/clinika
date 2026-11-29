@@ -109,6 +109,7 @@ export default async function LaserHairRemovalPage() {
               width={1122}
               height={1394}
               chin={0.36}
+              ring={{ x: 63.0, y: 40.0, d: 86.1 }}
             />
           </div>
         </section>
@@ -170,7 +171,7 @@ export default async function LaserHairRemovalPage() {
             <div>
               <h2 id="laser-room" className={`${home.title} ${styles.sectionTitle}`}>Кабинет и аппарат</h2>
               <p className={styles.sectionDescription}>
-                Лазерную эпиляцию в клинике «Сияние» проводит Нина Андреевна на аппарате RUIKD LAMIS.
+                Лазерную эпиляцию в клинике «Сияние» проводит Нина Андреевна Коротова на аппарате RUIKD LAMIS.
               </p>
               <Link href="/specialists/nina-andreevna" className={home.textLink}>
                 О специалисте <ArrowRight size={16} aria-hidden="true" />

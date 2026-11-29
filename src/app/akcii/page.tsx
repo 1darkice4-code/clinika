@@ -108,7 +108,7 @@ export default async function PromoPage() {
               alt="Акция на лазерную эпиляцию: модель в защитных очках для лазера"
               width={1126}
               height={1325}
-              focusX={57}
+              ring={{ x: 61.2, y: 43.0, d: 82.3 }}
               chin={0.36}
             />
           </div>

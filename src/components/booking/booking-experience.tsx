@@ -2,8 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { ArrowRight, CalendarDays, MessageCircle, Phone, Send, UserRound, X } from "lucide-react";
+import { CalendarDays, MessageCircle, Send, UserRound, X } from "lucide-react";
 import { ChatBooking, type ChatBookingSelection } from "./chat-booking";
 import { getBookingTopics } from "@/domain/booking/assistant-intents";
 import { findAssistantService } from "@/domain/booking/assistant-services";
@@ -61,18 +60,7 @@ async function fetchCatalog() {
   return response.json() as Promise<PublicBookingCatalog>;
 }
 
-export function BookingAssistantWidget({
-  address,
-  phone,
-  bookingHref = "/booking"
-}: {
-  address: string;
-  phone: string;
-  /** Запись для текущей страницы — для кнопки «Записаться» в нижней панели на телефоне. */
-  bookingHref?: string;
-}) {
-  const pathname = usePathname();
-  const onBookingPage = pathname?.startsWith("/booking") ?? false;
+export function BookingAssistantWidget({ address, phone }: { address: string; phone: string }) {
   const [open, setOpen] = useState(false);
   const [openedOnce, setOpenedOnce] = useState(false);
   const [catalog, setCatalog] = useState<PublicBookingCatalog>();
@@ -87,7 +75,7 @@ export function BookingAssistantWidget({
   const sending = useRef(false);
   const catalogRequest = useRef<Promise<PublicBookingCatalog> | undefined>(undefined);
   const trigger = useRef<HTMLButtonElement>(null);
-  /** Кнопка, которой открыли чат (плавающая или в нижней панели) — на неё вернётся фокус. */
+  /** Кнопка, которой открыли чат, — на неё вернётся фокус после закрытия. */
   const opener = useRef<HTMLElement | null>(null);
   const dialog = useRef<HTMLElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -398,29 +386,6 @@ export function BookingAssistantWidget({
           <span className="floating-request-label">Помощь</span>
         </button>
       </div>
-      {/* Телефон: нижняя панель вместо плавающей кнопки — запись, звонок и чат всегда под пальцем. */}
-      <nav className="site-mobile-bar" aria-label="Запись и связь">
-        {!onBookingPage && (
-          <Link href={bookingHref} className="site-mobile-bar-book">
-            Записаться <ArrowRight className="h-4 w-4" aria-hidden="true" />
-          </Link>
-        )}
-        <a href={`tel:${phone}`} className="site-mobile-bar-call">
-          <Phone className="h-4 w-4" aria-hidden="true" />
-          <span className="site-mobile-bar-label">Позвонить</span>
-        </a>
-        <button
-          type="button"
-          aria-label="Помощь: чат с администратором"
-          aria-haspopup="dialog"
-          aria-expanded={open}
-          aria-controls={openedOnce ? chatId : undefined}
-          onClick={toggleChat}
-          className="site-mobile-bar-chat"
-        >
-          <MessageCircle className="h-5 w-5" aria-hidden="true" />
-        </button>
-      </nav>
       {openedOnce && (
         <section
           ref={dialog}
