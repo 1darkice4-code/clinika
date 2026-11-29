@@ -52,8 +52,8 @@
   object-position: center 57%;
 }
 
-/* Модель на прозрачном фоне, без рамки. Фото обрезано по линии плеч, и этот срез
-   совпадает с нижней кромкой шапки — плечи остаются целыми, без затуханий. */
+/* У портретов срез совпадает с нижней кромкой шапки. Кадры, в которых
+   модель видна целиком, можно выровнять по центру. */
 .mastheadFigure {
   position: relative;
   container-type: inline-size;
@@ -133,7 +133,11 @@
   width: clamp(1.2rem, calc(var(--ring-d, 88%) * 0.07), 2.3rem);
 }
 
-@media (max-width: 759px) {
+@media (max-width: 1023px) {
+  .mastheadInner:has(> .mastheadFigure) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .mastheadFigure {
     grid-row: 1;
     margin-top: -2rem;
@@ -153,9 +157,20 @@
   }
 }
 
-@media (min-width: 760px) {
+@media (min-width: 760px) and (max-width: 1023px) {
+  .mastheadFigure {
+    margin-top: -1rem;
+  }
+}
+
+@media (min-width: 1024px) {
   .mastheadFigure {
     margin-bottom: calc(-1 * clamp(2.1rem, 5vw, 4.5rem));
+  }
+
+  .mastheadFigure[data-desktop-align="center"] {
+    align-self: center;
+    margin-bottom: 0;
   }
 
   /* Одинаковый масштаб моделей — как у портрета до плеч: голова (верх кадра → подбородок)

@@ -35,7 +35,8 @@ export const botulinoterapiya: DirectionContent = {
     width: 1122,
     height: 1017,
     ring: { x: 58, y: 42, d: 80 },
-    chin: 0.64
+    chin: 0.64,
+    scale: 1.26
   },
   shareImage: { src: "/clinic/consultation-room.webp", alt: "Кабинет врача-косметолога клиники «Сияние»" },
   bookingHref: "/booking?booking=doctor&service=botulinum-wrinkles",

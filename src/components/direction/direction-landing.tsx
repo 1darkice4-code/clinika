@@ -222,6 +222,7 @@ export function DirectionLanding({
                 ring={content.image.ring}
                 chin={content.image.chin}
                 scale={content.image.scale}
+                centerOnDesktop={content.image.centerOnDesktop}
                 unoptimized={content.image.unoptimized}
               />
             ) : (

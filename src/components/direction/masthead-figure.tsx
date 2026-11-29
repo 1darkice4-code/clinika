@@ -18,14 +18,26 @@ type MastheadFigureProps = {
   chin?: number;
   /** Увеличение на ПК (1.25 = +25%). Широкая модель при этом заходит влево, за колонку. */
   scale?: number;
+  /** Свободный нижний край для кадра, в котором модель видна целиком. */
+  centerOnDesktop?: boolean;
   unoptimized?: boolean;
 };
 
 /**
  * Модель на прозрачном фоне в тёмной шапке страницы: свечение, кольцо и звёзды из логотипа.
- * Фото должно касаться только нижнего края кадра — этот срез ставится на кромку шапки.
+ * Срез портрета ставится на кромку шапки. Кадр с полной фигурой можно центрировать.
  */
-export function MastheadFigure({ src, alt, width, height, ring, chin = 0.45, scale = 1, unoptimized }: MastheadFigureProps) {
+export function MastheadFigure({
+  src,
+  alt,
+  width,
+  height,
+  ring,
+  chin = 0.45,
+  scale = 1,
+  centerOnDesktop,
+  unoptimized
+}: MastheadFigureProps) {
   const vars = {
     "--figure-ratio": width / height,
     "--chin": chin,
@@ -33,7 +45,11 @@ export function MastheadFigure({ src, alt, width, height, ring, chin = 0.45, sca
     ...(ring ? { "--ring-x": `${ring.x}%`, "--ring-y": `${ring.y}%`, "--ring-d": `${ring.d}%` } : {})
   } as CSSProperties;
   return (
-    <div className={direction.mastheadFigure} style={vars}>
+    <div
+      className={direction.mastheadFigure}
+      data-desktop-align={centerOnDesktop ? "center" : undefined}
+      style={vars}
+    >
       <div className={direction.figureFrame}>
         <div className={direction.figureStage}>
           <span className={direction.figureGlow} aria-hidden="true" />
@@ -45,7 +61,7 @@ export function MastheadFigure({ src, alt, width, height, ring, chin = 0.45, sca
             alt={alt}
             width={width}
             height={height}
-            sizes="(max-width: 760px) 86vw, 40rem"
+            sizes="(max-width: 759px) 86vw, (max-width: 1023px) 22rem, 40rem"
             preload
             unoptimized={unoptimized}
             className={direction.figureImage}

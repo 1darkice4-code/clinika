@@ -110,6 +110,7 @@ export default async function PromoPage() {
               height={946}
               ring={{ x: 57, y: 40, d: 82 }}
               chin={0.74}
+              scale={1.14}
               unoptimized
             />
           </div>

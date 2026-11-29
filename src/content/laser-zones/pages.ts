@@ -86,7 +86,8 @@ export const podmyshkiPage = buildLaserZonePage({
     width: 1095,
     height: 1258,
     ring: { x: 53, y: 24, d: 66 },
-    chin: 0.5
+    chin: 0.5,
+    scale: 1.1
   },
   title: "Лазерная эпиляция подмышек в Чите",
   shortName: "Подмышки",
@@ -147,7 +148,8 @@ export const nogiPage = buildLaserZonePage({
     width: 1480,
     height: 967,
     ring: { x: 72, y: 19, d: 51 },
-    chin: 0.54
+    chin: 0.54,
+    centerOnDesktop: true
   },
   title: "Лазерная эпиляция ног в Чите",
   shortName: "Ноги",
@@ -218,7 +220,8 @@ export const litsoPage = buildLaserZonePage({
     width: 1122,
     height: 964,
     ring: { x: 58, y: 43, d: 82 },
-    chin: 0.66
+    chin: 0.66,
+    scale: 1.22
   },
   sections: [
     [
