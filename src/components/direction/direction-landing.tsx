@@ -1,5 +1,19 @@
 import type { ReactNode } from "react";
-import { ArrowDown, ArrowUpRight, MapPin, Phone } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowRight,
+  CalendarDays,
+  ClipboardCheck,
+  Clock,
+  Info,
+  MapPin,
+  Phone,
+  ShieldCheck,
+  Sparkles,
+  Target,
+  UserCheck,
+  Zap
+} from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { MastheadFigure } from "./masthead-figure";
@@ -8,7 +22,7 @@ import { ClinicPage } from "@/app/clinic-page";
 import styles from "@/app/clinic-pages.module.css";
 import direction from "@/app/direction.module.css";
 import home from "@/app/home.module.css";
-import type { DirectionContent, DirectionTextSection } from "@/content/directions/types";
+import type { DirectionContent, DirectionFact, DirectionTextSection } from "@/content/directions/types";
 import type { ClinicSchemaContacts } from "@/lib/clinic-structured-data";
 import { buildDirectionStructuredData, serializeJsonLd, type DirectionOffer } from "@/lib/direction-structured-data";
 import { buildDirectionsUrl } from "@/lib/map";
@@ -42,7 +56,7 @@ export function RelatedDirections({
         {links.filter((item) => item.path !== currentPath).map((item) => (
           <li key={item.path}>
             <Link href={item.path} className={home.textLink}>
-              {item.name} <ArrowUpRight size={15} aria-hidden="true" />
+              {item.name} <ArrowRight size={15} aria-hidden="true" />
             </Link>
           </li>
         ))}
@@ -51,23 +65,82 @@ export function RelatedDirections({
   );
 }
 
-function TextSection({ section, id, level = 2 }: { section: DirectionTextSection; id?: string; level?: 2 | 3 }) {
+/** Иконка карточки по смыслу заголовка («Подготовка», «После процедуры» и т. п.). */
+function SectionIcon({ title }: { title: string }) {
+  const t = title.toLowerCase();
+  const props = { size: 20, strokeWidth: 1.75 };
+  if (t.includes("подготов")) return <ClipboardCheck {...props} />;
+  if (t.startsWith("после")) return <ShieldCheck {...props} />;
+  if (t.includes("как работает") || t.includes("как это работает")) return <Zap {...props} />;
+  if (t.includes("зоны") || t.includes("можно исправить") || t.includes("с чем можно")) return <Target {...props} />;
+  if (t.includes("кому")) return <UserCheck {...props} />;
+  if (t.includes("держится") || t.includes("сколько")) return <Clock {...props} />;
+  if (t.includes("когда")) return <CalendarDays {...props} />;
+  if (t.includes("что такое")) return <Info {...props} />;
+  return <Sparkles {...props} />;
+}
+
+export function TextSection({
+  section,
+  id,
+  level = 2,
+  card = false
+}: {
+  section: DirectionTextSection;
+  id?: string;
+  level?: 2 | 3;
+  /** Раздел из пары колонок — карточка с иконкой и заголовком поменьше. */
+  card?: boolean;
+}) {
   const Heading = level === 2 ? "h2" : "h3";
+  const steps = section.variant === "steps" || (section.title.startsWith("Как проходит") && Boolean(section.items));
+  const headingClass = card ? direction.cardTitle : level === 2 ? `${home.title} ${styles.sectionTitle}` : direction.subTitle;
   return (
-    <div>
-      <Heading id={id} className={level === 2 ? `${home.title} ${styles.sectionTitle}` : direction.subTitle}>
+    <div className={card ? direction.infoCard : undefined}>
+      {card && (
+        <span className={direction.cardIcon} aria-hidden="true">
+          <SectionIcon title={section.title} />
+        </span>
+      )}
+      <Heading id={id} className={headingClass}>
         {section.title}
       </Heading>
       {section.paragraphs?.map((paragraph) => (
         <p key={paragraph} className={direction.bodyText}>{paragraph}</p>
       ))}
-      {section.items && (
-        <ul className={direction.bulletList}>
-          {section.items.map((item) => <li key={item}>{item}</li>)}
-        </ul>
-      )}
+      {section.items &&
+        (steps ? (
+          <ol className={direction.steps}>
+            {section.items.map((item, index) => (
+              <li key={item}>
+                <span className={direction.stepNumber} aria-hidden="true">{index + 1}</span>
+                <p>{item}</p>
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <ul className={direction.bulletList}>
+            {section.items.map((item) => <li key={item}>{item}</li>)}
+          </ul>
+        ))}
       {section.note && <p className={styles.priceNotice}>{section.note}</p>}
     </div>
+  );
+}
+
+/** Крупные цифры-факты: «3–6 мес. — держится эффект». */
+export function FactStrip({ facts }: { facts: readonly DirectionFact[] }) {
+  return (
+    <section aria-label="Коротко о процедуре" className={direction.facts}>
+      <ul>
+        {facts.map((fact) => (
+          <li key={fact.label}>
+            <strong>{fact.value}</strong>
+            <span>{fact.label}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
@@ -136,7 +209,7 @@ export function DirectionLanding({
                   Смотреть цены <ArrowDown size={17} aria-hidden="true" />
                 </a>
                 <Link href={content.bookingHref} className={home.heroLink}>
-                  {content.bookingLabel} <ArrowUpRight size={16} aria-hidden="true" />
+                  {content.bookingLabel} <ArrowRight size={16} aria-hidden="true" />
                 </Link>
               </div>
             </div>
@@ -146,7 +219,7 @@ export function DirectionLanding({
                 alt={content.image.alt}
                 width={content.image.width ?? 848}
                 height={content.image.height ?? 736}
-                focusX={content.image.focusX}
+                ring={content.image.ring}
                 chin={content.image.chin}
                 scale={content.image.scale}
                 unoptimized={content.image.unoptimized}
@@ -167,6 +240,8 @@ export function DirectionLanding({
         </section>
 
         <div className={`${home.shell} ${styles.priceContent}`}>
+          {content.facts && content.facts.length > 0 && <FactStrip facts={content.facts} />}
+
           <section id="prices" className={`${styles.priceSection} ${direction.priceBlock}`} aria-labelledby={`${slug}-prices`}>
             <h2 id={`${slug}-prices`} className={`${home.title} ${styles.sectionTitle}`}>{content.prices.title}</h2>
             <div className={`${styles.disclosureList} ${direction.priceTableWrap}`}>
@@ -221,7 +296,7 @@ export function DirectionLanding({
               </h2>
               <p className={styles.sectionDescription}>{content.performer.text}</p>
               <Link href={content.performer.href} className={home.textLink}>
-                {content.performer.linkLabel} <ArrowUpRight size={16} aria-hidden="true" />
+                {content.performer.linkLabel} <ArrowRight size={16} aria-hidden="true" />
               </Link>
             </div>
           </section>
@@ -229,9 +304,9 @@ export function DirectionLanding({
           {content.sections.map((entry, index) =>
             Array.isArray(entry) ? (
               <section key={index} className={styles.priceSection} aria-label={`${entry[0].title}. ${entry[1].title}`}>
-                <div className={direction.textColumns}>
-                  <TextSection section={entry[0]} />
-                  <TextSection section={entry[1]} />
+                <div className={direction.cardColumns}>
+                  <TextSection section={entry[0]} card />
+                  <TextSection section={entry[1]} card />
                 </div>
               </section>
             ) : (
@@ -275,7 +350,7 @@ export function DirectionLanding({
             </a>
             <div className={styles.introActions}>
               <Link href={content.bookingHref} className={home.buttonBrass}>
-                {content.bookingLabel} <ArrowUpRight size={18} aria-hidden="true" />
+                {content.bookingLabel} <ArrowRight size={18} aria-hidden="true" />
               </Link>
               <a href={`tel:${phone}`} className={home.textLink}>
                 <Phone size={16} aria-hidden="true" /> {phone}

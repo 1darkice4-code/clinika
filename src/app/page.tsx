@@ -1,5 +1,6 @@
+import type { CSSProperties } from "react";
 import type { Metadata } from "next";
-import { ArrowUpRight, Mail, MapPin, Phone, Plus, Star } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Mail, MapPin, Phone, Plus, Star } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -18,6 +19,7 @@ import {
 } from "@/domain/service/current-price-list";
 import { LASER_COMBO } from "@/domain/service/laser-combo";
 import { FEATURED_SPECIALIST } from "@/domain/specialist/featured-specialist";
+import { SPECIALIST_PHOTO_FALLBACK } from "@/domain/specialist/photos";
 import { buildDirectionsUrl, buildMapEmbedUrl } from "@/lib/map";
 import { prisma } from "@/lib/prisma";
 import { formatPrice } from "@/lib/utils";
@@ -148,11 +150,13 @@ export default async function HomePage({
   const { categories, specialists, reviews, settings } = await getHomeData();
   const specialistCards = specialists.map((specialist) => {
     const name = `${specialist.firstName} ${specialist.lastName}`.trim();
+    const fallback = SPECIALIST_PHOTO_FALLBACK[specialist.slug];
     const photo =
       specialist.slug === FEATURED_SPECIALIST.slug &&
       (!specialist.photo?.publicUrl || specialist.photo.publicUrl === "/doctors/svetlana-nersisyan.jpg")
         ? FEATURED_SPECIALIST.photo
-        : specialist.photo;
+        : (specialist.photo ??
+          (fallback ? { publicUrl: fallback.src, alt: fallback.alt, width: fallback.width, height: fallback.height } : null));
     return { specialist, name, photo };
   });
   const phone = settings?.phone || CLINIC_CONTACTS.phone;
@@ -214,10 +218,10 @@ export default async function HomePage({
             <div className={styles.sectionHeading}>
               <h2 className={styles.title}>Выберите направление</h2>
               <Link href="/lazernaya-epilyatsiya" className={styles.textLink}>
-                Лазерная эпиляция в Чите <ArrowUpRight aria-hidden="true" size={17} />
+                Лазерная эпиляция в Чите <ArrowRight aria-hidden="true" size={17} />
               </Link>
               <Link href="/prices" className={styles.textLink}>
-                Полный прайс <ArrowUpRight aria-hidden="true" size={17} />
+                Полный прайс <ArrowRight aria-hidden="true" size={17} />
               </Link>
             </div>
 <div className={styles.serviceList}>
@@ -246,7 +250,7 @@ export default async function HomePage({
                       <Link href="/botulinoterapiya">
                         <span>Ботулинотерапия</span>
                         <span>
-                          <ArrowUpRight aria-hidden="true" size={15} />
+                          <ArrowRight aria-hidden="true" size={15} />
                         </span>
                       </Link>
                     </li>
@@ -254,7 +258,7 @@ export default async function HomePage({
                       <Link href="/konturnaya-plastika">
                         <span>Контурная пластика</span>
                         <span>
-                          <ArrowUpRight aria-hidden="true" size={15} />
+                          <ArrowRight aria-hidden="true" size={15} />
                         </span>
                       </Link>
                     </li>
@@ -262,7 +266,7 @@ export default async function HomePage({
                       <Link href="/dermatolog-kosmetolog">
                         <span>Приём дерматолога-косметолога</span>
                         <span>
-                          <ArrowUpRight aria-hidden="true" size={15} />
+                          <ArrowRight aria-hidden="true" size={15} />
                         </span>
                       </Link>
                     </li>
@@ -270,7 +274,7 @@ export default async function HomePage({
                       <Link href="/konturnaya-plastika/guby">
                         <span>Увеличение губ</span>
                         <span>
-                          <ArrowUpRight aria-hidden="true" size={15} />
+                          <ArrowRight aria-hidden="true" size={15} />
                         </span>
                       </Link>
                     </li>
@@ -278,7 +282,7 @@ export default async function HomePage({
                       <Link href="/lechenie-gipergidroza">
                         <span>Лечение гипергидроза</span>
                         <span>
-                          <ArrowUpRight aria-hidden="true" size={15} />
+                          <ArrowRight aria-hidden="true" size={15} />
                         </span>
                       </Link>
                     </li>
@@ -287,7 +291,7 @@ export default async function HomePage({
                     href={bookingLink(consultation?.slug, "doctor")}
                     className={styles.textLink}
                   >
-                    Записаться к врачу <ArrowUpRight aria-hidden="true" size={16} />
+                    Записаться к врачу <ArrowRight aria-hidden="true" size={16} />
                   </Link>
                 </div>
               </details>
@@ -318,14 +322,14 @@ export default async function HomePage({
                           <span>{zone.label}</span>
                           <span>
                             {formatPrice(null, zone.price)}{" "}
-                            <ArrowUpRight aria-hidden="true" size={15} />
+                            <ArrowRight aria-hidden="true" size={15} />
                           </span>
                         </Link>
                       </li>
                     ))}
                   </ul>
                   <Link href="/prices#laser-hair-removal" className={styles.textLink}>
-                    Все зоны и цены <ArrowUpRight aria-hidden="true" size={16} />
+                    Все зоны и цены <ArrowRight aria-hidden="true" size={16} />
                   </Link>
                 </div>
               </details>
@@ -354,13 +358,13 @@ export default async function HomePage({
                       href={bookingLink(massageServices[0].slug, "doctor")}
                       className={styles.textLink}
                     >
-                      Записаться на массаж <ArrowUpRight aria-hidden="true" size={16} />
+                      Записаться на массаж <ArrowRight aria-hidden="true" size={16} />
                     </Link>
                   ) : (
                     <>
                       <p>Администратор подскажет стоимость и предложит удобное время.</p>
                       <Link href="/booking?request=callback" className={styles.textLink}>
-                        Попросить перезвонить <ArrowUpRight aria-hidden="true" size={16} />
+                        Попросить перезвонить <ArrowRight aria-hidden="true" size={16} />
                       </Link>
                     </>
                   )}
@@ -369,12 +373,20 @@ export default async function HomePage({
               ) : promoActive ? (
               <details className={styles.service} data-testid="service-card">
                 <summary className={styles.serviceSummary}>
-                  <span className={styles.serviceMedia}>
+                  <span className={`${styles.serviceMedia} ${styles.serviceMediaModel}`}>
+                    <span
+                      className={styles.serviceRing}
+                      aria-hidden="true"
+                      style={{ "--ring-x": "55.8%", "--ring-y": "47.6%", "--ring-d": "42.9%" } as CSSProperties}
+                    />
                     <Image
-                      src="/clinic/treatment-room.webp"
+                      src="/clinic/model-laser-goggles-2.webp"
                       alt=""
-                      fill
-                      sizes="(min-width: 900px) 34vw, (min-width: 620px) 50vw, 94vw"
+                      width={1126}
+                      height={1325}
+                      sizes="(min-width: 900px) 24vw, (min-width: 620px) 40vw, 80vw"
+                      className={styles.serviceModel}
+                      style={{ "--card-h": "92%" } as CSSProperties}
                     />
                   </span>
                   <span className={styles.serviceInfo}>
@@ -396,14 +408,14 @@ export default async function HomePage({
                             <span>{offer.title}</span>
                             <span>
                               {offer.price ? formatPrice(null, offer.price.now) : offer.badge}{" "}
-                              <ArrowUpRight aria-hidden="true" size={15} />
+                              <ArrowRight aria-hidden="true" size={15} />
                             </span>
                           </Link>
                         </li>
                       ))}
                   </ul>
                   <Link href="/akcii" className={styles.textLink}>
-                    Условия акции <ArrowUpRight aria-hidden="true" size={16} />
+                    Условия акции <ArrowRight aria-hidden="true" size={16} />
                   </Link>
                 </div>
               </details>
@@ -418,7 +430,7 @@ export default async function HomePage({
               <h2 id="specialists-title" className={`${styles.title} ${styles.specialistsTitle}`}>Специалисты клиники</h2>
               <SpecialistCarousel
                 specialists={specialistCards.map(({ specialist, name, photo }) => ({
-                  id: specialist.id, name, photoUrl: photo?.publicUrl ?? null
+                  id: specialist.id, name, role: specialist.position, photoUrl: photo?.publicUrl ?? null
                 }))}
               >
                 {specialistCards.map(({ specialist, name, photo }) => {
@@ -456,15 +468,15 @@ export default async function HomePage({
                         <div className={styles.inlineActions}>
                           {isLaserSpecialist ? (
                             <Link href={bookingLink(undefined, "laser")} className={styles.buttonDark}>
-                              Записаться на эпиляцию <ArrowUpRight aria-hidden="true" size={16} />
+                              Записаться на эпиляцию <ArrowRight aria-hidden="true" size={16} />
                             </Link>
                           ) : (
                             <Link href={bookingLink(consultation?.slug, "doctor")} className={styles.buttonDark}>
-                              Записаться к врачу <ArrowUpRight aria-hidden="true" size={16} />
+                              Записаться к врачу <ArrowRight aria-hidden="true" size={16} />
                             </Link>
                           )}
                           <Link href={`/specialists/${specialist.slug}`} className={styles.textLink}>
-                            {isLaserSpecialist ? "О специалисте" : "О враче"} <ArrowUpRight aria-hidden="true" size={16} />
+                            {isLaserSpecialist ? "О специалисте" : "О враче"} <ArrowRight aria-hidden="true" size={16} />
                           </Link>
                         </div>
                       </div>
@@ -494,14 +506,27 @@ export default async function HomePage({
                 <div className={styles.reviews}>
                   {reviews.map((review) => (
                     <figure key={review.id} className={styles.review}>
-                      <span className={styles.rating} aria-label={`Оценка ${review.rating} из 5`}>
-                        <Star aria-hidden="true" size={16} fill="currentColor" /> {review.rating}/5
-                      </span>
-                      <blockquote>«{review.text}»</blockquote>
+                      <div className={styles.reviewTop}>
+                        <span className={styles.rating} role="img" aria-label={`Оценка ${review.rating} из 5`}>
+                          {Array.from({ length: 5 }, (_, index) => (
+                            <Star
+                              key={index}
+                              aria-hidden="true"
+                              size={17}
+                              fill={index < review.rating ? "currentColor" : "none"}
+                            />
+                          ))}
+                        </span>
+                        {review.source && <span className={styles.reviewSource}>{review.source}</span>}
+                      </div>
+                      <blockquote>{review.text}</blockquote>
                       <figcaption>
-                        <span>{review.clientDisplayName}</span>
-                        <span>
-                          {review.source} · {reviewDate.format(review.reviewDate)}
+                        <span className={styles.reviewAvatar} aria-hidden="true">
+                          {review.clientDisplayName.trim().charAt(0).toUpperCase()}
+                        </span>
+                        <span className={styles.reviewAuthor}>
+                          <strong>{review.clientDisplayName}</strong>
+                          <span>{reviewDate.format(review.reviewDate)}</span>
                         </span>
                       </figcaption>
                     </figure>
@@ -552,7 +577,7 @@ export default async function HomePage({
                   </a>
                 </address>
                 <Link href="/booking" className={styles.buttonDark}>
-                  Записаться <ArrowUpRight aria-hidden="true" size={16} />
+                  Записаться <ArrowRight aria-hidden="true" size={16} />
                 </Link>
               </div>
               <div className={styles.map}>

@@ -35,6 +35,20 @@ function openingHours(value: unknown) {
   });
 }
 
+/** Часы работы для показа людям: ["Пн–Пт: 09:00–21:00", "Сб–Вс: 10:00–18:00"]. */
+export function formatWorkingHours(value: unknown): string[] {
+  if (!value || typeof value !== "object") return [];
+  const record = value as Record<string, unknown>;
+  const groups: [string, string][] = [
+    ["weekdays", "Пн–Пт"],
+    ["weekend", "Сб–Вс"]
+  ];
+  return groups.flatMap(([key, label]) => {
+    const match = typeof record[key] === "string" ? HOURS.exec((record[key] as string).trim()) : null;
+    return match ? [`${label}: ${match[1]}–${match[2]}`] : [];
+  });
+}
+
 export function clinicNode(contacts: ClinicSchemaContacts) {
   const [locality, ...street] = contacts.address.split(",").map((part) => part.trim());
   const hours = openingHours(contacts.workingHours);

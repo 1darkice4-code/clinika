@@ -57,6 +57,11 @@ export function buildLaserZonePage(input: LaserZonePageInput): LaserZonePage {
     metaDescription: input.metaDescription,
     lead: input.lead,
     priceBadge: `от ${rub(minPrice)} за сеанс`,
+    facts: [
+      { value: `от ${Math.min(...zones.map((zone) => zone.durationMinutes))} мин`, label: "длится сеанс" },
+      { value: "до 16%", label: "выгоднее курсом, чем разовыми сеансами" },
+      { value: "Диодный", label: "лазер с охлаждением насадки" }
+    ],
     image: input.image ?? LASER_EQUIPMENT_IMAGE,
     shareImage: LASER_EQUIPMENT_IMAGE,
     bookingHref: zoneBookingHref(zones[0].slug),

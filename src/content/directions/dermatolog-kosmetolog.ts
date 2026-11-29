@@ -25,7 +25,7 @@ export const dermatologKosmetolog: DirectionContent = {
     unoptimized: true,
     width: 918,
     height: 1345,
-    focusX: 65,
+    ring: { x: 65, y: 23, d: 73 },
     chin: 0.49
   },
   shareImage: { src: "/clinic/consultation-room.webp", alt: "Кабинет врача-дерматолога клиники «Сияние»" },

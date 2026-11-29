@@ -19,6 +19,12 @@ export const lechenieGipergidroza: DirectionContent = {
   metaDescription: `Лечение гипергидроза в Чите: ботокс в подмышки, на ладони и стопы снижает потливость в среднем на 6–9 месяцев. Проводит врач-дерматовенеролог. От ${rub(range.min)}.`,
   lead: "Инъекции ботулотоксина снижают потоотделение в подмышках, на ладонях или стопах. Эффект — в среднем на 6–9 месяцев.",
   priceBadge: `от ${rub(range.min)}`,
+  facts: [
+    { value: "2–7 дней", label: "эффект появляется" },
+    { value: "6–9 мес.", label: "держится в среднем" },
+    { value: "30–45 мин", label: "обработка подмышек" },
+    { value: "2 недели", label: "контрольный осмотр" }
+  ],
   image: {
     src: "/clinic/gipergidroz-source-cutout.webp",
     alt: "Лечение гипергидроза: модель в белой майке с поднятыми руками",
@@ -26,7 +32,7 @@ export const lechenieGipergidroza: DirectionContent = {
     unoptimized: true,
     width: 1108,
     height: 1298,
-    focusX: 55,
+    ring: { x: 55, y: 21, d: 62 },
     chin: 0.48
   },
   shareImage: { src: "/clinic/treatment-room.webp", alt: "Процедурный кабинет клиники «Сияние»" },

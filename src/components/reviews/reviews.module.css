@@ -5,38 +5,91 @@
   margin-top: 1rem;
 }
 
+/* Отзыв: звёзды и источник сверху, цитата с декоративной кавычкой, автор с инициалом. */
 .card {
+  position: relative;
   display: grid;
-  align-content: start;
-  gap: 0.6rem;
+  grid-template-rows: auto 1fr auto;
+  gap: 0.85rem;
   min-width: 0;
-  padding: 1.1rem 1.2rem;
+  padding: clamp(1.15rem, 3vw, 1.6rem);
   border: 1px solid var(--line);
-  border-radius: 1rem;
+  border-radius: 1.2rem;
   background: var(--white);
 }
 
+.card::before {
+  position: absolute;
+  top: 0.25rem;
+  right: 1rem;
+  color: rgb(109 91 55 / 20%);
+  font-family: var(--font-wordmark, Georgia, serif);
+  font-size: 4.75rem;
+  line-height: 1;
+  content: "\201C";
+  pointer-events: none;
+}
+
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.7rem;
+  padding-right: 2.25rem;
+}
+
 .stars {
+  display: inline-flex;
+  gap: 0.12rem;
   color: #b8893a;
-  letter-spacing: 0.08em;
-  font-size: 0.95rem;
+}
+
+.source {
+  padding: 0.2rem 0.6rem;
+  border: 1px solid #cdbb98;
+  border-radius: 999px;
+  color: var(--brass-ink);
+  font-size: 0.72rem;
+  font-weight: 700;
 }
 
 .text {
   color: var(--ink);
+  font-size: 1.05rem;
   line-height: 1.6;
   white-space: pre-line;
 }
 
 .meta {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.2rem 0.8rem;
-  color: var(--muted);
-  font-size: 0.8rem;
+  align-items: center;
+  gap: 0.7rem;
+  padding-top: 0.8rem;
+  border-top: 1px solid var(--line);
 }
 
-.meta strong {
+.avatar {
+  display: inline-grid;
+  width: 2.3rem;
+  height: 2.3rem;
+  flex: none;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--night, #1f1e1c);
+  color: var(--brass, #dfbd82);
+  font-family: var(--font-wordmark, Georgia, serif);
+  font-size: 1.05rem;
+}
+
+.author {
+  display: grid;
+  gap: 0.1rem;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.author strong {
   color: var(--ink);
   font-weight: 650;
 }

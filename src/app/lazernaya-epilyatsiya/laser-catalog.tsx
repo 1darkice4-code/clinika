@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUpRight, Maximize, Phone } from "lucide-react";
+import { ArrowRight, Maximize, Phone } from "lucide-react";
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "next/link";
@@ -154,7 +154,7 @@ export function LaserCatalog({
           </div>
           {canBook ? (
             <Link className={styles.action} href={`/booking?booking=laser&service=${service.slug}`}>
-              {action} <ArrowUpRight size={16} aria-hidden="true" />
+              {action} <ArrowRight size={16} aria-hidden="true" />
             </Link>
           ) : (
             <a className={styles.action} href={`tel:${phone.replace(/[^+\d]/g, "")}`}>
@@ -203,7 +203,7 @@ export function LaserCatalog({
               sizes="(max-width: 1200px) 42vw, 480px"
             />
           </div>
-          <span>Кабинет и аппарат <ArrowUpRight size={14} aria-hidden="true" /></span>
+          <span>Кабинет и аппарат <ArrowRight size={14} aria-hidden="true" /></span>
         </a>
       </section>
     </div>

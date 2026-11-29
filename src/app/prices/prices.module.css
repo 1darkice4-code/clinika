@@ -42,11 +42,11 @@
   min-height: 2.75rem;
   align-items: center;
   gap: 0.5rem;
-  padding: 0.55rem 0.9rem;
+  padding: 0.6rem 1.1rem;
   border: 1px solid #817260;
   border-radius: 0.4rem;
   color: #f1e6d4;
-  font-size: 0.83rem;
+  font-size: 0.95rem;
   font-weight: 700;
 }
 
@@ -135,11 +135,16 @@
   text-underline-offset: 0.2em;
 }
 
+/* Обязательное предупреждение — заметная плашка обычным регистром, как на страницах услуг. */
 .medicalWarning {
   margin-top: 1.5rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--brass-ink);
+  border-radius: 0.85rem;
+  background: var(--white);
   color: var(--ink);
-  font-weight: 700;
+  font-size: clamp(1.05rem, 2vw, 1.25rem);
+  font-weight: 650;
+  line-height: 1.4;
   text-align: center;
-  text-transform: uppercase;
-  letter-spacing: 0.02em;
 }

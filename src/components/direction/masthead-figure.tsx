@@ -1,14 +1,15 @@
 import Image from "next/image";
 import type { CSSProperties } from "react";
 import direction from "@/app/direction.module.css";
+import type { FigureRing } from "@/content/directions/types";
 
 type MastheadFigureProps = {
   src: string;
   alt: string;
   width: number;
   height: number;
-  /** Центр кольца по горизонтали, % ширины фото — ставьте на голову/корпус модели. */
-  focusX?: number;
+  /** Кольцо за моделью (центр и диаметр в % фото), отцентрованное по голове. */
+  ring?: FigureRing;
   /**
    * Доля высоты фото до подбородка: по ней на ПК голова у всех моделей одного размера (как у
    * портрета до плеч). Если фото выше шапки — низ уходит за кромку. 0.5 и больше — фото целиком
@@ -24,12 +25,12 @@ type MastheadFigureProps = {
  * Модель на прозрачном фоне в тёмной шапке страницы: свечение, кольцо и звёзды из логотипа.
  * Фото должно касаться только нижнего края кадра — этот срез ставится на кромку шапки.
  */
-export function MastheadFigure({ src, alt, width, height, focusX = 53, chin = 0.45, scale = 1, unoptimized }: MastheadFigureProps) {
+export function MastheadFigure({ src, alt, width, height, ring, chin = 0.45, scale = 1, unoptimized }: MastheadFigureProps) {
   const vars = {
     "--figure-ratio": width / height,
-    "--ring-x": `${focusX}%`,
     "--chin": chin,
-    "--figure-scale": scale
+    "--figure-scale": scale,
+    ...(ring ? { "--ring-x": `${ring.x}%`, "--ring-y": `${ring.y}%`, "--ring-d": `${ring.d}%` } : {})
   } as CSSProperties;
   return (
     <div className={direction.mastheadFigure} style={vars}>
@@ -56,7 +57,7 @@ export function MastheadFigure({ src, alt, width, height, focusX = 53, chin = 0.
 }
 
 /** Восьмилучевая звезда, как в логотипе «Сияния»: у каждого луча светлая и тёмная грань. */
-function CompassStar({ className }: { className: string }) {
+export function CompassStar({ className }: { className: string }) {
   return (
     <svg className={className} viewBox="-50 -50 100 100" aria-hidden="true" focusable="false">
       <path d="M0 0L0.00 -50.00 -4.40 -10.62Z M0 0L25.46 -25.46 4.40 -10.62Z M0 0L50.00 0.00 10.62 -4.40Z M0 0L25.46 25.46 10.62 4.40Z M0 0L0.00 50.00 4.40 10.62Z M0 0L-25.46 25.46 -4.40 10.62Z M0 0L-50.00 0.00 -10.62 4.40Z M0 0L-25.46 -25.46 -10.62 -4.40Z" fill="#e3c48c" />

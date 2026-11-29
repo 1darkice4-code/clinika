@@ -1,9 +1,16 @@
 export type DirectionTextSection = {
   title: string;
+  /** "steps" — пункты как пронумерованные шаги-карточки (для «Как проходит процедура»). */
+  variant?: "steps";
   paragraphs?: readonly string[];
   items?: readonly string[];
   note?: string;
 };
+
+export type DirectionFact = { value: string; label: string };
+
+/** Кольцо за моделью в долях фото: центр x (% ширины), y (% высоты), диаметр d (% ширины). */
+export type FigureRing = { x: number; y: number; d: number };
 
 /** Строка таблицы цен: одна цена (`price`) или несколько колонок (`cells`). */
 export type DirectionPriceRow = { name: string; price?: string; cells?: readonly string[]; href?: string };
@@ -33,10 +40,13 @@ export type DirectionContent = {
   lead: string;
   /** Плашка в шапке, например «от 150 ₽ за 1 ед.». */
   priceBadge: string;
+  /** Крупные цифры-факты под шапкой («3–6 мес.» / «держится эффект»). Только из согласованных текстов. */
+  facts?: readonly DirectionFact[];
   /**
    * Фото в шапке; position — точка кадрирования (CSS object-position), например "center 22%".
    * cutout — PNG/WebP с прозрачным фоном: модель без рамки на тёмной шапке со свечением;
-   * focusX — где по горизонтали центр кольца за моделью, в процентах (по умолчанию 53);
+   * ring — кольцо за моделью: центр (x — % ширины фото, y — % высоты) и диаметр (d — % ширины);
+   *   считается по голове модели, чтобы на всех страницах кольцо и звёзды стояли одинаково;
    * chin — на какой доле высоты фото подбородок (0.45 = 45% сверху): по нему на ПК
    * выравнивается размер головы, чтобы модели на разных страницах были одного масштаба.
    */
@@ -48,7 +58,7 @@ export type DirectionContent = {
     unoptimized?: boolean;
     width?: number;
     height?: number;
-    focusX?: number;
+    ring?: FigureRing;
     chin?: number;
     /** Увеличение модели на ПК (1.25 = на 25% крупнее); шапка при этом становится выше. */
     scale?: number;

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ArrowUpRight, Phone } from "lucide-react";
+import { ArrowRight, Phone } from "lucide-react";
 import Link from "next/link";
 import { MastheadFigure } from "@/components/direction/masthead-figure";
 import { MEDICAL_WARNING, RelatedDirections } from "@/components/direction/direction-landing";
@@ -96,7 +96,7 @@ export default async function PromoPage() {
               </p>
               <div className={styles.introActions}>
                 <Link href={active ? promoBookingHref() : "/lazernaya-epilyatsiya"} className={home.buttonBrass}>
-                  {active ? "Записаться со скидкой" : "Цены на лазерную эпиляцию"} <ArrowUpRight size={17} aria-hidden="true" />
+                  {active ? "Записаться со скидкой" : "Цены на лазерную эпиляцию"} <ArrowRight size={17} aria-hidden="true" />
                 </Link>
                 <a href={`tel:${contacts.phone}`} className={home.heroLink}>
                   <Phone size={16} aria-hidden="true" /> {contacts.phone}
@@ -108,7 +108,7 @@ export default async function PromoPage() {
               alt="Улыбающаяся модель с распущенными волосами"
               width={1024}
               height={946}
-              focusX={57}
+              ring={{ x: 57, y: 40, d: 82 }}
               chin={0.74}
               unoptimized
             />
@@ -133,7 +133,7 @@ export default async function PromoPage() {
                     <p className={promo.cardText}>{offer.text}</p>
                     {offer.cta && (
                       <Link href={offer.cta.href} className={promo.cardCta}>
-                        {offer.cta.label} <ArrowUpRight size={15} aria-hidden="true" />
+                        {offer.cta.label} <ArrowRight size={15} aria-hidden="true" />
                       </Link>
                     )}
                   </article>

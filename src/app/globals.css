@@ -369,17 +369,16 @@ body {
   }
 }
 
-@media (max-width: 639px) {
-  body:has(:is(#laser-prices, #laser-hair-removal)) .floating-request-button {
-    min-height: 2.75rem;
-    width: 2.75rem;
-    justify-content: center;
-    padding-inline: 0;
-  }
+/* После прокрутки кнопка «Помощь» сворачивается в кружок, чтобы не закрывать контент. */
+.floating-request-button[data-compact] {
+  width: 2.75rem;
+  min-height: 2.75rem;
+  justify-content: center;
+  padding-inline: 0;
+}
 
-  body:has(:is(#laser-prices, #laser-hair-removal)) .floating-request-label {
-    @apply sr-only;
-  }
+.floating-request-button[data-compact] .floating-request-label {
+  @apply sr-only;
 }
 
 a,

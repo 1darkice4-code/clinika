@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ArrowDown, ArrowUpRight, MapPin, Phone } from "lucide-react";
+import { ArrowDown, ArrowRight, MapPin, Phone } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { getPublicContacts, getPublicLaserPricing } from "@/domain/booking/public-catalog";
@@ -8,13 +8,14 @@ import { formatPrice } from "@/lib/utils";
 import { ClinicPage } from "../clinic-page";
 import styles from "../clinic-pages.module.css";
 import home from "../home.module.css";
-import { RelatedDirections } from "@/components/direction/direction-landing";
+import { FactStrip, RelatedDirections, TextSection } from "@/components/direction/direction-landing";
 import { MastheadFigure } from "@/components/direction/masthead-figure";
 import { LASER_ZONE_LINKS } from "@/content/laser-zones/pages";
 import { LaserPriceList } from "@/components/pricing/laser-price-list";
 import { PromoBanner } from "@/components/promo/promo-banner";
 import { ReviewsBlock } from "@/components/reviews/reviews-block";
 import { LASER_COMBO, comboRegularPrice } from "@/domain/service/laser-combo";
+import { LASER_SERVICES } from "@/domain/service/current-price-list";
 import {
   aftercare,
   contraindications,
@@ -98,7 +99,7 @@ export default async function LaserHairRemovalPage() {
                   Смотреть зоны и цены <ArrowDown size={17} aria-hidden="true" />
                 </a>
                 <Link href={laserBookingUrl} className={home.heroLink}>
-                  Записаться <ArrowUpRight size={16} aria-hidden="true" />
+                  Записаться <ArrowRight size={16} aria-hidden="true" />
                 </Link>
               </div>
             </div>
@@ -107,7 +108,7 @@ export default async function LaserHairRemovalPage() {
               alt="Лазерная эпиляция в Чите: модель в защитных очках для лазера"
               width={978}
               height={1349}
-              focusX={41}
+              ring={{ x: 41, y: 22, d: 77 }}
               chin={0.49}
               unoptimized
             />
@@ -115,6 +116,14 @@ export default async function LaserHairRemovalPage() {
         </section>
 
         <div className={`${home.shell} ${styles.priceContent}`}>
+          <FactStrip
+            facts={[
+              { value: "6–10", label: "сеансов обычно нужно для стойкого результата" },
+              { value: "до 16%", label: "выгоднее курсом, чем разовыми сеансами" },
+              { value: `от ${Math.min(...LASER_SERVICES.map((zone) => zone.durationMinutes))} мин`, label: "длится сеанс" },
+              { value: "Диодный", label: "лазер с охлаждением насадки" }
+            ]}
+          />
           {combo && (
             <section className={laser.comboOffer} aria-labelledby="laser-combo-title">
               <div>
@@ -130,7 +139,7 @@ export default async function LaserHairRemovalPage() {
                 href={`/services/${combo.slug}?utm_source=site&utm_medium=internal`}
                 className={home.textLink}
               >
-                Посмотреть комплекс <ArrowUpRight size={16} aria-hidden="true" />
+                Посмотреть комплекс <ArrowRight size={16} aria-hidden="true" />
               </Link>
             </section>
           )}
@@ -163,28 +172,18 @@ export default async function LaserHairRemovalPage() {
             <div>
               <h2 id="laser-room" className={`${home.title} ${styles.sectionTitle}`}>Кабинет и аппарат</h2>
               <p className={styles.sectionDescription}>
-                Лазерную эпиляцию в клинике «Сияние» проводит Нина Андреевна на аппарате RUIKD LAMIS.
+                Лазерную эпиляцию в клинике «Сияние» проводит Нина Андреевна Коротова на аппарате RUIKD LAMIS.
               </p>
               <Link href="/specialists/nina-andreevna" className={home.textLink}>
-                О специалисте <ArrowUpRight size={16} aria-hidden="true" />
+                О специалисте <ArrowRight size={16} aria-hidden="true" />
               </Link>
             </div>
           </section>
 
           <section className={styles.priceSection} aria-labelledby="laser-how">
-            <div className={laser.textColumns}>
-              <div>
-                <h2 id="laser-how" className={`${home.title} ${styles.sectionTitle}`}>{howItWorks.title}</h2>
-                {howItWorks.paragraphs.map((paragraph) => (
-                  <p key={paragraph} className={laser.bodyText}>{paragraph}</p>
-                ))}
-              </div>
-              <div>
-                <h3 className={laser.subTitle}>{whoFits.title}</h3>
-                <ul className={laser.bulletList}>
-                  {whoFits.items.map((item) => <li key={item}>{item}</li>)}
-                </ul>
-              </div>
+            <div className={laser.cardColumns}>
+              <TextSection section={howItWorks} id="laser-how" card />
+              <TextSection section={whoFits} card />
             </div>
           </section>
 
@@ -197,20 +196,9 @@ export default async function LaserHairRemovalPage() {
           </section>
 
           <section className={styles.priceSection} aria-labelledby="laser-prep">
-            <div className={laser.textColumns}>
-              <div>
-                <h2 id="laser-prep" className={`${home.title} ${styles.sectionTitle}`}>{preparation.title}</h2>
-                <ul className={laser.bulletList}>
-                  {preparation.items.map((item) => <li key={item}>{item}</li>)}
-                </ul>
-                <p className={styles.priceNotice}>{preparation.note}</p>
-              </div>
-              <div>
-                <h2 className={`${home.title} ${styles.sectionTitle}`}>{aftercare.title}</h2>
-                <ul className={laser.bulletList}>
-                  {aftercare.items.map((item) => <li key={item}>{item}</li>)}
-                </ul>
-              </div>
+            <div className={laser.cardColumns}>
+              <TextSection section={preparation} id="laser-prep" card />
+              <TextSection section={aftercare} card />
             </div>
           </section>
 
@@ -251,7 +239,7 @@ export default async function LaserHairRemovalPage() {
             </a>
             <div className={styles.introActions}>
               <Link href={laserBookingUrl} className={home.buttonBrass}>
-                Выбрать время <ArrowUpRight size={18} aria-hidden="true" />
+                Выбрать время <ArrowRight size={18} aria-hidden="true" />
               </Link>
               <a href={`tel:${phone}`} className={home.textLink}>
                 <Phone size={16} aria-hidden="true" /> {phone}

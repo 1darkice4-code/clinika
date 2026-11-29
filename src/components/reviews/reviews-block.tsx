@@ -1,4 +1,4 @@
-import { ArrowUpRight } from "lucide-react";
+import { ArrowRight, Star } from "lucide-react";
 import Link from "next/link";
 import styles from "@/app/clinic-pages.module.css";
 import home from "@/app/home.module.css";
@@ -12,16 +12,24 @@ export function ReviewCards({ reviews }: { reviews: PublicReview[] }) {
     <div className={list.list}>
       {reviews.map((review) => (
         <article key={review.id} className={list.card}>
-          <span className={list.stars} aria-label={`Оценка ${review.rating} из 5`}>
-            {"★".repeat(review.rating)}
-            {"☆".repeat(5 - review.rating)}
-          </span>
+          <div className={list.top}>
+            <span className={list.stars} role="img" aria-label={`Оценка ${review.rating} из 5`}>
+              {Array.from({ length: 5 }, (_, index) => (
+                <Star key={index} aria-hidden="true" size={16} fill={index < review.rating ? "currentColor" : "none"} />
+              ))}
+            </span>
+            {review.source && <span className={list.source}>{review.source}</span>}
+          </div>
           <p className={list.text}>{review.text}</p>
-          <p className={list.meta}>
-            <strong>{review.name}</strong>
-            <span>{dateFormat.format(review.date)}</span>
-            {review.source && <span>{review.source}</span>}
-          </p>
+          <div className={list.meta}>
+            <span className={list.avatar} aria-hidden="true">
+              {review.name.trim().charAt(0).toUpperCase()}
+            </span>
+            <span className={list.author}>
+              <strong>{review.name}</strong>
+              <span>{dateFormat.format(review.date)}</span>
+            </span>
+          </div>
         </article>
       ))}
     </div>
@@ -52,7 +60,7 @@ export async function ReviewsBlock({
       <p className={list.invite}>
         Были у нас на процедуре?{" "}
         <Link href={`/otzyvy?o=${topic}#form`} className={home.textLink}>
-          Расскажите, как всё прошло <ArrowUpRight size={15} aria-hidden="true" />
+          Расскажите, как всё прошло <ArrowRight size={15} aria-hidden="true" />
         </Link>
       </p>
     );
@@ -69,11 +77,11 @@ export async function ReviewsBlock({
       )}
       <div className={list.actions}>
         <Link href={`/otzyvy?o=${topic}#form`} className={home.textLink}>
-          Оставить отзыв <ArrowUpRight size={15} aria-hidden="true" />
+          Оставить отзыв <ArrowRight size={15} aria-hidden="true" />
         </Link>
         {reviews.length > 0 && (
           <Link href="/otzyvy" className={home.textLink}>
-            Все отзывы <ArrowUpRight size={15} aria-hidden="true" />
+            Все отзывы <ArrowRight size={15} aria-hidden="true" />
           </Link>
         )}
       </div>

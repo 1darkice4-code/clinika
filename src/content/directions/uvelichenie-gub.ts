@@ -23,6 +23,12 @@ export const uvelichenieGub: DirectionContent = {
   metaDescription: `Увеличение губ филлерами на основе гиалуроновой кислоты в Чите: объём, форма, контур. Процедуру проводит врач-дерматовенеролог. Цена от ${rub(minPrice)}.`,
   lead: "Контурная пластика губ филлерами на основе гиалуроновой кислоты: аккуратный объём, чёткий контур и симметрия без эффекта «перекачанных» губ.",
   priceBadge: `от ${rub(minPrice)}`,
+  facts: [
+    { value: "Сразу", label: "результат виден после процедуры" },
+    { value: "6–12 мес.", label: "держится результат" },
+    { value: "30–45 мин", label: "длится процедура" },
+    { value: "2–5 дней", label: "проходит отёк" }
+  ],
   image: {
     src: "/clinic/guby-source-cutout.webp",
     alt: "Увеличение губ в Чите: модель с естественной формой губ",
@@ -30,7 +36,7 @@ export const uvelichenieGub: DirectionContent = {
     unoptimized: true,
     width: 1025,
     height: 912,
-    focusX: 58,
+    ring: { x: 58, y: 46, d: 80 },
     chin: 0.78
   },
   shareImage: { src: "/clinic/consultation-room.webp", alt: "Кабинет врача-косметолога клиники «Сияние»" },

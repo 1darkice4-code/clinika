@@ -22,6 +22,12 @@ export const konturnayaPlastika: DirectionContent = {
   metaDescription: `Контурная пластика в Чите: губы, носогубные складки, скулы, подбородок. Филлеры с гиалуроновой кислотой и биостимуляторы. От ${rub(minPrice)}.`,
   lead: "Восполнение объёма, коррекция складок и контуров лица филлерами на основе гиалуроновой кислоты и биостимуляторами.",
   priceBadge: `от ${rub(minPrice)}`,
+  facts: [
+    { value: "Сразу", label: "результат виден после процедуры" },
+    { value: "6–18 мес.", label: "держатся филлеры на гиалуроновой кислоте" },
+    { value: "30–60 мин", label: "длится процедура" },
+    { value: "2–7 дней", label: "проходит отёк" }
+  ],
   image: {
     src: "/clinic/kontur-source-cutout.webp",
     alt: "Контурная пластика в Чите: модель в три четверти, линия скул и подбородка",
@@ -29,7 +35,7 @@ export const konturnayaPlastika: DirectionContent = {
     unoptimized: true,
     width: 1016,
     height: 1213,
-    focusX: 57,
+    ring: { x: 57, y: 28, d: 79 },
     chin: 0.5
   },
   shareImage: { src: "/clinic/consultation-room.webp", alt: "Кабинет врача-косметолога клиники «Сияние»" },

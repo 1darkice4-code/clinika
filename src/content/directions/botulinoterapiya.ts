@@ -21,6 +21,12 @@ export const botulinoterapiya: DirectionContent = {
   metaDescription: `Ботокс в Чите — уколы красоты от мимических морщин: лоб, межбровье, «гусиные лапки». Процедуру проводит врач-дерматовенеролог. От ${rub(wrinkles.min)} за ед.`,
   lead: "Ботокс — уколы красоты от мимических морщин: лоб, межбровье, «гусиные лапки». Препарат и дозировку врач подбирает на осмотре.",
   priceBadge: `от ${rub(wrinkles.min)} за 1 ед.`,
+  facts: [
+    { value: "3–5 дней", label: "первые изменения" },
+    { value: "10–14 дней", label: "полный эффект" },
+    { value: "3–6 мес.", label: "держится эффект" },
+    { value: "15–30 мин", label: "длится процедура" }
+  ],
   image: {
     src: "/clinic/botox-source-cutout.webp",
     alt: "Ботулинотерапия в Чите: модель с естественной мимикой",
@@ -28,7 +34,7 @@ export const botulinoterapiya: DirectionContent = {
     unoptimized: true,
     width: 1122,
     height: 1017,
-    focusX: 58,
+    ring: { x: 58, y: 42, d: 80 },
     chin: 0.64
   },
   shareImage: { src: "/clinic/consultation-room.webp", alt: "Кабинет врача-косметолога клиники «Сияние»" },

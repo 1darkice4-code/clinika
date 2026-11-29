@@ -1,4 +1,4 @@
-import { ArrowUpRight } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import {
   CURRENT_PROMO,
@@ -43,10 +43,10 @@ export function PromoBanner({ headingLevel = 2 }: { headingLevel?: 2 | 3 }) {
       </div>
       <div className={styles.actions}>
         <Link href={promoBookingHref()} className={styles.cta}>
-          Записаться со скидкой <ArrowUpRight size={17} aria-hidden="true" />
+          Записаться со скидкой <ArrowRight size={17} aria-hidden="true" />
         </Link>
         <Link href="/akcii" className={styles.link}>
-          Все условия и «Приведи подругу» <ArrowUpRight size={15} aria-hidden="true" />
+          Все условия и «Приведи подругу» <ArrowRight size={15} aria-hidden="true" />
         </Link>
       </div>
       <p className={styles.fine}>Скидки не суммируются. Имеются противопоказания. Необходима консультация специалиста.</p>
