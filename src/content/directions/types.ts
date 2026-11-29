@@ -1,9 +1,13 @@
 export type DirectionTextSection = {
   title: string;
+  /** "steps" — пункты как пронумерованные шаги-карточки (для «Как проходит процедура»). */
+  variant?: "steps";
   paragraphs?: readonly string[];
   items?: readonly string[];
   note?: string;
 };
+
+export type DirectionFact = { value: string; label: string };
 
 /** Строка таблицы цен: одна цена (`price`) или несколько колонок (`cells`). */
 export type DirectionPriceRow = { name: string; price?: string; cells?: readonly string[]; href?: string };
@@ -33,6 +37,8 @@ export type DirectionContent = {
   lead: string;
   /** Плашка в шапке, например «от 150 ₽ за 1 ед.». */
   priceBadge: string;
+  /** Крупные цифры-факты под шапкой («3–6 мес.» / «держится эффект»). Только из согласованных текстов. */
+  facts?: readonly DirectionFact[];
   /**
    * Фото в шапке; position — точка кадрирования (CSS object-position), например "center 22%".
    * cutout — PNG/WebP с прозрачным фоном: модель без рамки на тёмной шапке со свечением;

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ArrowDown, ArrowUpRight } from "lucide-react";
+import { ArrowDown, ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { LaserPriceList } from "@/components/pricing/laser-price-list";
 import { JsonLd } from "@/components/seo/json-ld";
@@ -116,7 +116,7 @@ export default async function PricesPage() {
               <div className={price.notes}>
                 <p>Добривание зоны при необходимости — {formatPrice(null, LASER_SHAVING_PRICE)}.</p>
                 <Link href="/lazernaya-epilyatsiya">
-                  О лазерной эпиляции в клинике <ArrowUpRight size={15} aria-hidden="true" />
+                  О лазерной эпиляции в клинике <ArrowRight size={15} aria-hidden="true" />
                 </Link>
               </div>
             </section>
@@ -151,7 +151,7 @@ export default async function PricesPage() {
                     <p className={price.groupLinks}>
                       {GROUP_LINKS[group.slug].map((link) => (
                         <Link key={link.href} href={link.href}>
-                          {link.label} <ArrowUpRight size={15} aria-hidden="true" />
+                          {link.label} <ArrowRight size={15} aria-hidden="true" />
                         </Link>
                       ))}
                     </p>

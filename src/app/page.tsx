@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ArrowUpRight, Mail, MapPin, Phone, Plus, Star } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Mail, MapPin, Phone, Plus, Star } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -214,10 +214,10 @@ export default async function HomePage({
             <div className={styles.sectionHeading}>
               <h2 className={styles.title}>Выберите направление</h2>
               <Link href="/lazernaya-epilyatsiya" className={styles.textLink}>
-                Лазерная эпиляция в Чите <ArrowUpRight aria-hidden="true" size={17} />
+                Лазерная эпиляция в Чите <ArrowRight aria-hidden="true" size={17} />
               </Link>
               <Link href="/prices" className={styles.textLink}>
-                Полный прайс <ArrowUpRight aria-hidden="true" size={17} />
+                Полный прайс <ArrowRight aria-hidden="true" size={17} />
               </Link>
             </div>
 <div className={styles.serviceList}>
@@ -246,7 +246,7 @@ export default async function HomePage({
                       <Link href="/botulinoterapiya">
                         <span>Ботулинотерапия</span>
                         <span>
-                          <ArrowUpRight aria-hidden="true" size={15} />
+                          <ArrowRight aria-hidden="true" size={15} />
                         </span>
                       </Link>
                     </li>
@@ -254,7 +254,7 @@ export default async function HomePage({
                       <Link href="/konturnaya-plastika">
                         <span>Контурная пластика</span>
                         <span>
-                          <ArrowUpRight aria-hidden="true" size={15} />
+                          <ArrowRight aria-hidden="true" size={15} />
                         </span>
                       </Link>
                     </li>
@@ -262,7 +262,7 @@ export default async function HomePage({
                       <Link href="/dermatolog-kosmetolog">
                         <span>Приём дерматолога-косметолога</span>
                         <span>
-                          <ArrowUpRight aria-hidden="true" size={15} />
+                          <ArrowRight aria-hidden="true" size={15} />
                         </span>
                       </Link>
                     </li>
@@ -270,7 +270,7 @@ export default async function HomePage({
                       <Link href="/konturnaya-plastika/guby">
                         <span>Увеличение губ</span>
                         <span>
-                          <ArrowUpRight aria-hidden="true" size={15} />
+                          <ArrowRight aria-hidden="true" size={15} />
                         </span>
                       </Link>
                     </li>
@@ -278,7 +278,7 @@ export default async function HomePage({
                       <Link href="/lechenie-gipergidroza">
                         <span>Лечение гипергидроза</span>
                         <span>
-                          <ArrowUpRight aria-hidden="true" size={15} />
+                          <ArrowRight aria-hidden="true" size={15} />
                         </span>
                       </Link>
                     </li>
@@ -287,7 +287,7 @@ export default async function HomePage({
                     href={bookingLink(consultation?.slug, "doctor")}
                     className={styles.textLink}
                   >
-                    Записаться к врачу <ArrowUpRight aria-hidden="true" size={16} />
+                    Записаться к врачу <ArrowRight aria-hidden="true" size={16} />
                   </Link>
                 </div>
               </details>
@@ -318,14 +318,14 @@ export default async function HomePage({
                           <span>{zone.label}</span>
                           <span>
                             {formatPrice(null, zone.price)}{" "}
-                            <ArrowUpRight aria-hidden="true" size={15} />
+                            <ArrowRight aria-hidden="true" size={15} />
                           </span>
                         </Link>
                       </li>
                     ))}
                   </ul>
                   <Link href="/prices#laser-hair-removal" className={styles.textLink}>
-                    Все зоны и цены <ArrowUpRight aria-hidden="true" size={16} />
+                    Все зоны и цены <ArrowRight aria-hidden="true" size={16} />
                   </Link>
                 </div>
               </details>
@@ -354,13 +354,13 @@ export default async function HomePage({
                       href={bookingLink(massageServices[0].slug, "doctor")}
                       className={styles.textLink}
                     >
-                      Записаться на массаж <ArrowUpRight aria-hidden="true" size={16} />
+                      Записаться на массаж <ArrowRight aria-hidden="true" size={16} />
                     </Link>
                   ) : (
                     <>
                       <p>Администратор подскажет стоимость и предложит удобное время.</p>
                       <Link href="/booking?request=callback" className={styles.textLink}>
-                        Попросить перезвонить <ArrowUpRight aria-hidden="true" size={16} />
+                        Попросить перезвонить <ArrowRight aria-hidden="true" size={16} />
                       </Link>
                     </>
                   )}
@@ -396,14 +396,14 @@ export default async function HomePage({
                             <span>{offer.title}</span>
                             <span>
                               {offer.price ? formatPrice(null, offer.price.now) : offer.badge}{" "}
-                              <ArrowUpRight aria-hidden="true" size={15} />
+                              <ArrowRight aria-hidden="true" size={15} />
                             </span>
                           </Link>
                         </li>
                       ))}
                   </ul>
                   <Link href="/akcii" className={styles.textLink}>
-                    Условия акции <ArrowUpRight aria-hidden="true" size={16} />
+                    Условия акции <ArrowRight aria-hidden="true" size={16} />
                   </Link>
                 </div>
               </details>
@@ -456,15 +456,15 @@ export default async function HomePage({
                         <div className={styles.inlineActions}>
                           {isLaserSpecialist ? (
                             <Link href={bookingLink(undefined, "laser")} className={styles.buttonDark}>
-                              Записаться на эпиляцию <ArrowUpRight aria-hidden="true" size={16} />
+                              Записаться на эпиляцию <ArrowRight aria-hidden="true" size={16} />
                             </Link>
                           ) : (
                             <Link href={bookingLink(consultation?.slug, "doctor")} className={styles.buttonDark}>
-                              Записаться к врачу <ArrowUpRight aria-hidden="true" size={16} />
+                              Записаться к врачу <ArrowRight aria-hidden="true" size={16} />
                             </Link>
                           )}
                           <Link href={`/specialists/${specialist.slug}`} className={styles.textLink}>
-                            {isLaserSpecialist ? "О специалисте" : "О враче"} <ArrowUpRight aria-hidden="true" size={16} />
+                            {isLaserSpecialist ? "О специалисте" : "О враче"} <ArrowRight aria-hidden="true" size={16} />
                           </Link>
                         </div>
                       </div>
@@ -552,7 +552,7 @@ export default async function HomePage({
                   </a>
                 </address>
                 <Link href="/booking" className={styles.buttonDark}>
-                  Записаться <ArrowUpRight aria-hidden="true" size={16} />
+                  Записаться <ArrowRight aria-hidden="true" size={16} />
                 </Link>
               </div>
               <div className={styles.map}>

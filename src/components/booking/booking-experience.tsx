@@ -103,6 +103,15 @@ export function BookingAssistantWidget({ address, phone }: { address: string; ph
     if (open) heading.current?.focus({ preventScroll: true });
   }, [open]);
 
+  // После первого экрана кнопка сворачивается в кружок и не закрывает таблицы и текст.
+  const [compact, setCompact] = useState(false);
+  useEffect(() => {
+    const update = () => setCompact(window.scrollY > window.innerHeight * 0.6);
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    return () => window.removeEventListener("scroll", update);
+  }, []);
+
   useEffect(() => {
     const viewport = window.visualViewport;
     const panel = dialog.current;
@@ -360,6 +369,7 @@ export function BookingAssistantWidget({ address, phone }: { address: string; ph
           aria-haspopup="dialog"
           aria-expanded={open}
           aria-controls={openedOnce ? chatId : undefined}
+          data-compact={compact && !open ? "" : undefined}
           onClick={() => {
             setOpenedOnce(true);
             setOpen((visible) => !visible);

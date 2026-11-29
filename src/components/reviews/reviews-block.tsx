@@ -1,4 +1,4 @@
-import { ArrowUpRight } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import styles from "@/app/clinic-pages.module.css";
 import home from "@/app/home.module.css";
@@ -52,7 +52,7 @@ export async function ReviewsBlock({
       <p className={list.invite}>
         Были у нас на процедуре?{" "}
         <Link href={`/otzyvy?o=${topic}#form`} className={home.textLink}>
-          Расскажите, как всё прошло <ArrowUpRight size={15} aria-hidden="true" />
+          Расскажите, как всё прошло <ArrowRight size={15} aria-hidden="true" />
         </Link>
       </p>
     );
@@ -69,11 +69,11 @@ export async function ReviewsBlock({
       )}
       <div className={list.actions}>
         <Link href={`/otzyvy?o=${topic}#form`} className={home.textLink}>
-          Оставить отзыв <ArrowUpRight size={15} aria-hidden="true" />
+          Оставить отзыв <ArrowRight size={15} aria-hidden="true" />
         </Link>
         {reviews.length > 0 && (
           <Link href="/otzyvy" className={home.textLink}>
-            Все отзывы <ArrowUpRight size={15} aria-hidden="true" />
+            Все отзывы <ArrowRight size={15} aria-hidden="true" />
           </Link>
         )}
       </div>

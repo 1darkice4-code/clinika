@@ -1,4 +1,4 @@
-import { ArrowUpRight } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { ClinicPage } from "@/app/clinic-page";
 import styles from "@/app/clinic-pages.module.css";
@@ -27,10 +27,10 @@ export default function NotFound() {
               <p>Возможно, адрес изменился или страница больше не публикуется. Начните с главной или выберите раздел ниже.</p>
               <div className={styles.introActions}>
                 <Link href="/" className={home.buttonBrass}>
-                  На главную <ArrowUpRight size={17} aria-hidden="true" />
+                  На главную <ArrowRight size={17} aria-hidden="true" />
                 </Link>
                 <Link href="/booking" className={home.heroLink}>
-                  Записаться онлайн <ArrowUpRight size={16} aria-hidden="true" />
+                  Записаться онлайн <ArrowRight size={16} aria-hidden="true" />
                 </Link>
               </div>
             </div>

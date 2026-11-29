@@ -14,7 +14,7 @@
 
 .mastheadTitle {
   font-family: var(--font-wordmark, Georgia, serif);
-  font-size: clamp(2.4rem, 6vw, 6.1rem);
+  font-size: clamp(2.3rem, 4.9vw, 4.9rem);
   font-weight: 400;
   line-height: 1.11;
   text-wrap: balance;
@@ -24,7 +24,7 @@
 /* Для заголовков с очень длинным словом («Ботулинотерапия»): иначе на широком
    экране слово не помещается в колонку и залезает на фото. */
 .mastheadTitleLong {
-  font-size: clamp(2.2rem, 4.2vw, 4.6rem);
+  font-size: clamp(2.1rem, 3.6vw, 3.9rem);
 }
 
 .mastheadCopy > p {
@@ -239,10 +239,12 @@
   color: var(--ink);
 }
 
+/* Основной текст: 17 px и темнее приглушённого серого — читается без усилий на кремовом фоне. */
 .bodyText {
-  max-width: 68ch;
+  max-width: 66ch;
   margin-top: 0.85rem;
-  color: var(--muted);
+  color: #3d3c38;
+  font-size: 1.0625rem;
   line-height: 1.65;
 }
 
@@ -255,10 +257,11 @@
 .bulletList {
   display: grid;
   gap: 0.6rem;
-  max-width: 68ch;
+  max-width: 66ch;
   margin-top: 0.9rem;
   padding-inline-start: 1.15rem;
-  color: var(--muted);
+  color: #3d3c38;
+  font-size: 1.0625rem;
   line-height: 1.6;
   list-style: disc;
 }
@@ -274,15 +277,18 @@
   background: var(--white);
 }
 
+/* Обязательное предупреждение (ст. 24 ФЗ «О рекламе»): заметная плашка обычным регистром. */
 .medicalWarning {
   margin-block: 1.5rem 0.5rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--brass-ink);
+  border-radius: 0.85rem;
+  background: var(--white);
   color: var(--ink);
-  font-size: clamp(1rem, 2.4vw, 1.35rem);
-  font-weight: 700;
-  line-height: 1.35;
+  font-size: clamp(1.05rem, 2vw, 1.25rem);
+  font-weight: 650;
+  line-height: 1.4;
   text-align: center;
-  text-transform: uppercase;
-  letter-spacing: 0.02em;
 }
 
 /* На телефоне плавающая кнопка заявки висит в правом нижнем углу:
@@ -340,8 +346,8 @@
   flex-wrap: wrap;
   gap: 0.4rem;
   margin-bottom: 0.9rem;
-  color: #cfc7b9;
-  font-size: 0.82rem;
+  color: #e8e1d4;
+  font-size: 0.9rem;
 }
 
 .breadcrumbs a {
@@ -454,4 +460,116 @@
   .portrait {
     min-height: clamp(22rem, 40vw, 32rem);
   }
+}
+
+/* ---------- Факты, карточки, шаги ---------- */
+
+.facts ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+
+@media (min-width: 760px) {
+  .facts ul {
+    grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+    gap: 0.75rem;
+  }
+}
+
+.facts li {
+  display: grid;
+  align-content: start;
+  gap: 0.35rem;
+  padding: clamp(0.85rem, 2vw, 1.1rem) clamp(0.9rem, 2vw, 1.2rem) clamp(0.95rem, 2vw, 1.2rem);
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--brass-ink);
+  border-radius: 0.9rem;
+  background: var(--white);
+}
+
+.facts strong {
+  color: var(--ink);
+  font-family: var(--font-wordmark, Georgia, serif);
+  font-size: clamp(1.5rem, 3.2vw, 2.6rem);
+  font-weight: 400;
+  line-height: 1.05;
+}
+
+.facts span {
+  color: #4a4944;
+  font-size: 0.95rem;
+  line-height: 1.4;
+}
+
+.cardColumns {
+  display: grid;
+  gap: 1rem;
+}
+
+@media (min-width: 900px) {
+  .cardColumns {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+.infoCard {
+  padding: clamp(1.25rem, 3vw, 2rem);
+  border: 1px solid var(--line);
+  border-radius: 1.1rem;
+  background: var(--white);
+}
+
+.cardIcon {
+  display: inline-grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin-bottom: 0.9rem;
+  place-items: center;
+  border-radius: 50%;
+  background: #e6d7bb;
+  color: #4f4126;
+}
+
+.cardTitle {
+  color: var(--ink);
+  font-size: clamp(1.45rem, 2.6vw, 2rem);
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+}
+
+.steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 0.85rem;
+  margin-top: 1.25rem;
+  counter-reset: none;
+}
+
+.steps li {
+  display: grid;
+  align-content: start;
+  gap: 0.75rem;
+  padding: 1.2rem 1.25rem 1.3rem;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: var(--white);
+}
+
+.steps p {
+  color: #3d3c38;
+  font-size: 1.0625rem;
+  line-height: 1.55;
+}
+
+.stepNumber {
+  display: inline-grid;
+  width: 2.25rem;
+  height: 2.25rem;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--night);
+  color: var(--brass);
+  font-weight: 700;
 }

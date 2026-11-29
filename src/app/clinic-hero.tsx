@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUpRight, MapPin } from "lucide-react";
+import { ArrowRight, MapPin } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -127,15 +127,15 @@ export function ClinicHero({
             <Link href={promo.href} className={styles.heroPromo}>
               <span className={styles.heroPromoDot} aria-hidden="true" />
               {promo.label}
-              <ArrowUpRight aria-hidden="true" size={15} />
+              <ArrowRight aria-hidden="true" size={15} />
             </Link>
           )}
           <div className={styles.heroActions}>
             <Link id="booking" href={laserBookingHref} className={styles.buttonBrass}>
-              Записаться на лазер <ArrowUpRight aria-hidden="true" size={19} />
+              Записаться на лазер <ArrowRight aria-hidden="true" size={19} />
             </Link>
             <Link href="/booking?booking=doctor&service=cosmetologist-consultation" className={styles.heroLink}>
-              Консультация врача <ArrowUpRight aria-hidden="true" size={16} />
+              Консультация врача <ArrowRight aria-hidden="true" size={16} />
             </Link>
           </div>
         </div>
@@ -158,7 +158,7 @@ export function ClinicHero({
                 {address}
               </a>
               <Link href="/prices">
-                Все цены <ArrowUpRight aria-hidden="true" size={15} />
+                Все цены <ArrowRight aria-hidden="true" size={15} />
               </Link>
             </div>
           </aside>

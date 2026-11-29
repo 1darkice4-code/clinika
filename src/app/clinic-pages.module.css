@@ -116,9 +116,9 @@
 
 .sectionDescription {
   margin-top: 0.7rem;
-  color: var(--muted);
-  font-size: 0.9rem;
-  line-height: 1.5;
+  color: #3d3c38;
+  font-size: 1.0625rem;
+  line-height: 1.6;
 }
 
 .priceTable {
@@ -193,15 +193,38 @@
   border-top: 1px solid var(--line);
 }
 
+/* Аккордеоны: своя стрелка вместо треугольника браузера, строки повыше. */
 .disclosureList summary {
-  padding: 1rem;
+  position: relative;
+  display: block;
+  padding: 1.15rem 3.25rem 1.15rem 1.25rem;
   color: var(--ink);
   cursor: pointer;
+  font-size: 1.02rem;
   font-weight: 650;
+  line-height: 1.4;
+  list-style: none;
 }
 
-.disclosureList summary::marker {
-  color: var(--brass-ink);
+.disclosureList summary::-webkit-details-marker {
+  display: none;
+}
+
+.disclosureList summary::after {
+  position: absolute;
+  top: 50%;
+  right: 1.35rem;
+  width: 0.6rem;
+  height: 0.6rem;
+  border-right: 2px solid var(--brass-ink);
+  border-bottom: 2px solid var(--brass-ink);
+  content: "";
+  transform: translateY(-70%) rotate(45deg);
+  transition: transform 160ms ease;
+}
+
+.disclosureList details[open] > summary::after {
+  transform: translateY(-30%) rotate(-135deg);
 }
 
 .disclosureList summary:hover {
@@ -209,9 +232,11 @@
 }
 
 .disclosureList p {
-  padding: 0 1rem 1rem;
-  color: var(--muted);
-  line-height: 1.55;
+  max-width: 70ch;
+  padding: 0 1.25rem 1.15rem;
+  color: #3d3c38;
+  font-size: 1rem;
+  line-height: 1.6;
 }
 
 .laserVisit {

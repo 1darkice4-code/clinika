@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { ClinicPage } from "@/app/clinic-page";
 import styles from "@/app/clinic-pages.module.css";
 import direction from "@/app/direction.module.css";
@@ -112,11 +112,11 @@ export default async function ServicePage({ params }: PageProps) {
               </dl>
               <div className={styles.introActions}>
                 <Link href={bookingHref} className={home.buttonBrass}>
-                  Выбрать время <ArrowUpRight size={17} aria-hidden="true" />
+                  Выбрать время <ArrowRight size={17} aria-hidden="true" />
                 </Link>
                 {directionLink && (
                   <Link href={directionLink.path} className={home.heroLink}>
-                    О процедуре <ArrowUpRight size={16} aria-hidden="true" />
+                    О процедуре <ArrowRight size={16} aria-hidden="true" />
                   </Link>
                 )}
               </div>

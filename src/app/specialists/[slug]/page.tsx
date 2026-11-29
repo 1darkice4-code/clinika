@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ArrowUpRight, Phone } from "lucide-react";
+import { ArrowRight, Phone } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -9,7 +9,6 @@ import direction from "@/app/direction.module.css";
 import home from "@/app/home.module.css";
 import { RelatedDirections } from "@/components/direction/direction-landing";
 import { ReviewCards } from "@/components/reviews/reviews-block";
-import list from "@/components/reviews/reviews.module.css";
 import { JsonLd } from "@/components/seo/json-ld";
 import { CLINIC_SITE_URL } from "@/config/clinic";
 import { LASER_ZONE_PAGES } from "@/content/laser-zones/pages";
@@ -164,7 +163,6 @@ export default async function SpecialistPage({ params }: PageProps) {
     ? "/booking?booking=laser"
     : "/booking?booking=doctor&service=cosmetologist-consultation";
   const photoUrl = specialist.photo?.publicUrl ?? PHOTO_FALLBACK[specialist.slug] ?? null;
-  const reviewTopic = isLaser ? "laser" : "cosmetology";
 
   return (
     <ClinicPage phone={schemaContacts.phone} address={schemaContacts.address} email={schemaContacts.email} bookingHref={bookingHref}>
@@ -197,7 +195,7 @@ export default async function SpecialistPage({ params }: PageProps) {
               </dl>
               <div className={styles.introActions}>
                 <Link href={bookingHref} className={home.buttonBrass}>
-                  Записаться к специалисту <ArrowUpRight size={17} aria-hidden="true" />
+                  Записаться к специалисту <ArrowRight size={17} aria-hidden="true" />
                 </Link>
                 <a href={`tel:${schemaContacts.phone}`} className={home.heroLink}>
                   <Phone size={16} aria-hidden="true" /> {schemaContacts.phone}
@@ -254,19 +252,12 @@ export default async function SpecialistPage({ params }: PageProps) {
             </section>
           )}
 
-          <section className={styles.priceSection} aria-labelledby="specialist-reviews">
-            <h2 id="specialist-reviews" className={`${home.title} ${styles.sectionTitle}`}>Отзывы</h2>
-            {reviews.length > 0 ? (
+          {reviews.length > 0 && (
+            <section className={styles.priceSection} aria-labelledby="specialist-reviews">
+              <h2 id="specialist-reviews" className={`${home.title} ${styles.sectionTitle}`}>Отзывы</h2>
               <ReviewCards reviews={reviews} />
-            ) : (
-              <p className={list.invite}>
-                Отзывов на сайте пока нет. Были на приёме?{" "}
-                <Link href={`/otzyvy?o=${reviewTopic}#form`} className={home.textLink}>
-                  Расскажите, как всё прошло <ArrowUpRight size={15} aria-hidden="true" />
-                </Link>
-              </p>
-            )}
-          </section>
+            </section>
+          )}
 
           <RelatedDirections currentPath={path} />
         </div>
