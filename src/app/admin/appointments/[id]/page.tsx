@@ -10,12 +10,18 @@ import { PackageUseControl } from "@/components/admin/package-use-control";
 import { PageHeader } from "@/components/admin/page-header";
 import { PaymentForm } from "@/components/admin/payment-form";
 import { StockMovementForm } from "@/components/admin/inventory-forms";
+import { AppointmentDocuments } from "@/components/admin/appointment-documents";
 import { ProtocolForm } from "@/components/admin/protocol-form";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { performerLabel } from "@/domain/appointment/appointment-labels";
 import { getCurrentUser } from "@/domain/auth/auth.service";
 import { assertPermission, canAccessSpecialistScopedResource, hasPermission } from "@/domain/auth/rbac";
+import {
+  MEDICAL_DOCUMENT_KINDS,
+  medicalDocumentLabels,
+  suggestedConsentKind
+} from "@/domain/legal/medical-documents";
 import {
   paymentKindLabels,
   paymentMethodLabels,
@@ -32,7 +38,7 @@ import {
   reviewRequestText,
   visitReminderText
 } from "@/domain/retention/messages";
-import { formatClinicDateTime, formatDateInTimezone } from "@/lib/date-time";
+import { formatClinicDate, formatClinicDateTime, formatDateInTimezone } from "@/lib/date-time";
 import { prisma } from "@/lib/prisma";
 
 export default async function AppointmentDetailPage({
@@ -72,6 +78,7 @@ export default async function AppointmentDetailPage({
         include: { changedByUser: { select: { name: true } } }
       },
       protocol: true,
+      signedDocuments: { orderBy: { signedAt: "desc" } },
       stockMovements: {
         orderBy: { createdAt: "desc" },
         include: { item: { select: { name: true, unit: true } } }
@@ -136,6 +143,18 @@ export default async function AppointmentDetailPage({
     Boolean(user) &&
     hasPermission(user, permissions.protocolsWrite) &&
     canAccessSpecialistScopedResource(user!, appointment.specialistId ?? "");
+  // Договор и подходящее услуге согласие; остальные согласия — если уже подписаны.
+  const consent = suggestedConsentKind({
+    slug: appointment.service.slug,
+    requiresResourceId: appointment.service.requiresResourceId,
+    categorySlug: appointment.service.category?.slug
+  });
+  const documentKinds = MEDICAL_DOCUMENT_KINDS.filter(
+    (kind) =>
+      kind === "contract" ||
+      kind === consent ||
+      appointment.signedDocuments.some((item) => item.kind === kind)
+  );
   const operatorOptions = appointment.resource?.operators.map((operator) => ({
     id: operator.specialistId,
     label: `${operator.specialist.firstName} ${operator.specialist.lastName}`
@@ -268,6 +287,26 @@ export default async function AppointmentDetailPage({
                   )}
                 </div>
               )}
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader>
+              <CardTitle>Документы</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <AppointmentDocuments
+                appointmentId={appointment.id}
+                canWrite={canWrite}
+                rows={documentKinds.map((kind) => {
+                  const signed = appointment.signedDocuments.find((item) => item.kind === kind);
+                  return {
+                    kind,
+                    label: medicalDocumentLabels[kind],
+                    signedId: signed?.id ?? null,
+                    signedOn: signed ? formatClinicDate(signed.signedAt, timezone) : null
+                  };
+                })}
+              />
             </CardContent>
           </Card>
         </div>

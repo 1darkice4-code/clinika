@@ -341,6 +341,7 @@ model Client {
   packages         ClientPackage[]
   protocols        ProcedureProtocol[]
   messengers       ClientMessenger[]
+  signedDocuments  SignedDocument[]
 
   @@unique([normalizedPhone])
   @@index([email])
@@ -719,21 +720,22 @@ model Appointment {
   cancelledAt        DateTime?
   deletedAt          DateTime?
 
-  client         Client                     @relation(fields: [clientId], references: [id])
-  service        Service                    @relation(fields: [serviceId], references: [id])
-  specialist     Specialist?                @relation(fields: [specialistId], references: [id])
-  resource       Resource?                  @relation(fields: [resourceId], references: [id])
-  lead           Lead?                      @relation(fields: [leadId], references: [id])
-  attribution    UTMAttribution?            @relation(fields: [attributionId], references: [id])
-  createdByUser  User?                      @relation("CreatedAppointments", fields: [createdByUserId], references: [id])
-  promoCode      PromoCode?                 @relation(fields: [promoCodeId], references: [id], onDelete: SetNull)
-  statusHistory  AppointmentStatusHistory[]
-  tasks          Task[]
-  notifications  Notification[]
-  payments       Payment[]
-  packageUsage   PackageUsage?
-  protocol       ProcedureProtocol?
-  stockMovements StockMovement[]
+  client          Client                     @relation(fields: [clientId], references: [id])
+  service         Service                    @relation(fields: [serviceId], references: [id])
+  specialist      Specialist?                @relation(fields: [specialistId], references: [id])
+  resource        Resource?                  @relation(fields: [resourceId], references: [id])
+  lead            Lead?                      @relation(fields: [leadId], references: [id])
+  attribution     UTMAttribution?            @relation(fields: [attributionId], references: [id])
+  createdByUser   User?                      @relation("CreatedAppointments", fields: [createdByUserId], references: [id])
+  promoCode       PromoCode?                 @relation(fields: [promoCodeId], references: [id], onDelete: SetNull)
+  statusHistory   AppointmentStatusHistory[]
+  tasks           Task[]
+  notifications   Notification[]
+  payments        Payment[]
+  packageUsage    PackageUsage?
+  protocol        ProcedureProtocol?
+  signedDocuments SignedDocument[]
+  stockMovements  StockMovement[]
 
   @@index([promoCodeId])
   @@index([clientId])
@@ -1018,6 +1020,12 @@ model ClinicSettings {
   ownerReportChatId            String?
   ownerDailyReportEnabled      Boolean          @default(false)
   ownerWeeklyReportEnabled     Boolean          @default(false)
+  /// Реквизиты для договора и согласий: ОГРН, лицензия, кто подписывает и на каком основании.
+  ogrn                         String?
+  medicalLicense               String?
+  signatoryName                String?
+  signatoryPosition            String?
+  signatoryBasis               String?
   bookingMinLeadMinutes        Int              @default(120)
   bookingMaxHorizonDays        Int              @default(45)
   createdAt                    DateTime         @default(now())
@@ -1266,4 +1274,23 @@ model ClientMessenger {
 
   @@unique([platform, chatIdHash])
   @@index([clientId])
+}
+
+/// Подписанный пациентом документ: договор или информированное согласие (бумажный экземпляр).
+model SignedDocument {
+  id              String   @id @default(cuid())
+  /// «contract», «consent-laser», «consent-injection», «consent-general».
+  kind            String
+  /// Версия шаблона на момент печати.
+  version         String
+  clientId        String
+  appointmentId   String?
+  signedAt        DateTime @default(now())
+  createdByUserId String?
+
+  client      Client       @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  appointment Appointment? @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
+
+  @@index([clientId])
+  @@index([appointmentId])
 }

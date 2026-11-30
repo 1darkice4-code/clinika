@@ -2,6 +2,7 @@ import { Settings } from "lucide-react";
 import { permissions } from "@/config/permissions";
 import { SettingsForm } from "@/components/admin/settings-form";
 import { BotMessagesForm } from "@/components/admin/bot-messages-form";
+import { LegalDetailsForm } from "@/components/admin/legal-details-form";
 import { OwnerReportForm } from "@/components/admin/owner-report-form";
 import { MessengerSettings } from "@/components/admin/messenger-settings";
 import { PageHeader } from "@/components/admin/page-header";
@@ -36,7 +37,12 @@ export default async function SettingsPage() {
       reviewLinksJson: true,
       botRemindersEnabled: true,
       botReviewRequestsEnabled: true,
-      botCourseInvitesEnabled: true
+      botCourseInvitesEnabled: true,
+      ogrn: true,
+      medicalLicense: true,
+      signatoryName: true,
+      signatoryPosition: true,
+      signatoryBasis: true
     }
   });
   // Отчёт владельцу — только владельцу: Chat ID и настройки не уходят в страницу администратора.
@@ -83,6 +89,15 @@ export default async function SettingsPage() {
               .filter((bot) => bot.connectedAt)
               .map((bot) => (bot.platform === "max" ? "MAX" : "Telegram"))}
             linkedClients={linkedClients}
+          />
+          <LegalDetailsForm
+            details={{
+              ogrn: settings?.ogrn ?? null,
+              medicalLicense: settings?.medicalLicense ?? null,
+              signatoryName: settings?.signatoryName ?? null,
+              signatoryPosition: settings?.signatoryPosition ?? null,
+              signatoryBasis: settings?.signatoryBasis ?? null
+            }}
           />
           <ReviewLinksForm links={reviewLinks} />
           {canReports && (

@@ -4,6 +4,7 @@ import { ArrowLeft, CalendarPlus, MessageSquarePlus } from "lucide-react";
 import { permissions } from "@/config/permissions";
 import { ClientForm } from "@/components/admin/client-form";
 import { ClientMessengers } from "@/components/admin/client-messengers";
+import { isMedicalDocumentKind, medicalDocumentLabels } from "@/domain/legal/medical-documents";
 import { ClientNotes } from "@/components/admin/client-notes";
 import { ContactActions } from "@/components/admin/contact-actions";
 import { PageHeader } from "@/components/admin/page-header";
@@ -78,6 +79,10 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ i
       },
       consents: { orderBy: { acceptedAt: "desc" }, include: { legalDocument: true } },
       messengers: { orderBy: { linkedAt: "desc" } },
+      signedDocuments: {
+        orderBy: { signedAt: "desc" },
+        include: { appointment: { select: { id: true, publicNumber: true } } }
+      },
       packages: {
         orderBy: { purchasedAt: "desc" },
         include: { payments: true, _count: { select: { usages: true } } }
@@ -411,6 +416,35 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ i
                 </div>
               </details>
             )}
+          </CardContent>
+        </Card>
+      )}
+
+      {client.signedDocuments.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Подписанные документы</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ul className="grid gap-2 text-sm">
+              {client.signedDocuments.map((document) => (
+                <li key={document.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-2">
+                  <span>
+                    <span className="font-medium">
+                      {isMedicalDocumentKind(document.kind) ? medicalDocumentLabels[document.kind] : document.kind}
+                    </span>{" "}
+                    <span className="text-muted-foreground">
+                      подписан {formatClinicDate(document.signedAt, timezone)} · форма {document.version}
+                    </span>
+                  </span>
+                  {document.appointment && (
+                    <Link href={`/admin/appointments/${document.appointment.id}`} className="text-primary hover:underline">
+                      {document.appointment.publicNumber}
+                    </Link>
+                  )}
+                </li>
+              ))}
+            </ul>
           </CardContent>
         </Card>
       )}

@@ -1,0 +1,138 @@
+.page {
+  min-height: 100vh;
+  padding: 24px 16px 48px;
+  background: #ece8e1;
+  color: #111;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+  max-width: 210mm;
+  margin: 0 auto 16px;
+  font: 14px/1.4 system-ui, sans-serif;
+}
+
+.toolbar button {
+  height: 40px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 8px;
+  background: #7a5a3a;
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.toolbar a {
+  color: #7a5a3a;
+}
+
+.note {
+  margin: 0;
+  color: #444;
+}
+
+.warning {
+  margin: 0;
+  color: #9a2a12;
+}
+
+.sheet {
+  max-width: 210mm;
+  margin: 0 auto;
+  padding: 20mm 18mm;
+  background: #fff;
+  box-shadow: 0 2px 16px rgb(0 0 0 / 12%);
+  font-family: "Times New Roman", Times, serif;
+  font-size: 12pt;
+  line-height: 1.45;
+}
+
+.sheet h1 {
+  margin: 0 0 4pt;
+  font-size: 14pt;
+  text-align: center;
+}
+
+.subtitle {
+  margin: 0 0 12pt;
+  text-align: center;
+}
+
+.sheet h2 {
+  margin: 10pt 0 4pt;
+  font-size: 12pt;
+}
+
+.sheet p,
+.sheet li {
+  margin: 0 0 4pt;
+  text-align: justify;
+}
+
+.sheet ul {
+  margin: 0 0 4pt;
+  padding-left: 18pt;
+  list-style: disc;
+}
+
+.signatures {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18pt;
+  margin-top: 16pt;
+  break-inside: avoid;
+}
+
+.signatures p {
+  text-align: left;
+}
+
+.consentSignatures {
+  display: grid;
+  gap: 10pt;
+  margin-top: 18pt;
+  break-inside: avoid;
+}
+
+.version {
+  margin-top: 16pt;
+  color: #666;
+  font-size: 8pt;
+}
+
+@media (max-width: 640px) {
+  .sheet {
+    padding: 12mm 8mm;
+  }
+
+  .signatures {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 16mm 15mm;
+  }
+
+  .page {
+    padding: 0;
+    background: none;
+  }
+
+  .toolbar {
+    display: none;
+  }
+
+  .sheet {
+    max-width: none;
+    padding: 0;
+    box-shadow: none;
+  }
+}
