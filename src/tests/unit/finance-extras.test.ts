@@ -89,7 +89,7 @@ describe("gift certificates", () => {
     // Код, который сам начинается на S, без префикса.
     expect(normalizeCertificateNumber("sab3cd")).toBe("S-SAB3CD");
     expect(normalizeCertificateNumber("ssab3cd")).toBe("S-SAB3CD");
-    // Русская раскладка: А, В, С, Е — кириллица.
+    // Похожие русские буквы: А, В, С, Е — кириллица.
     expect(normalizeCertificateNumber("АВ3СDЕ")).toBe("S-AB3CDE");
   });
 

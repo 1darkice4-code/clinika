@@ -55,7 +55,7 @@ export function generateCertificateNumber(random: () => number = Math.random): s
   return `S-${code}`;
 }
 
-/** Кириллица, похожая на латиницу: номер часто набирают в русской раскладке. */
+/** Русские буквы, похожие на латинские: номер с бланка легко набрать ими по ошибке. */
 const LOOKALIKES: Record<string, string> = {
   А: "A",
   В: "B",
