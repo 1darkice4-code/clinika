@@ -3,6 +3,7 @@ import { permissions } from "@/config/permissions";
 import { StatCard } from "@/components/admin/stat-card";
 import { loadLaserLoad } from "@/domain/analytics/laser-load";
 import { hasPermission, type AuthUser } from "@/domain/auth/rbac";
+import { isRevenuePayment } from "@/domain/finance/gift-certificate";
 import { formatRub, netPaid } from "@/domain/finance/money";
 import { dayRange, monthKeyOf, monthRange } from "@/domain/finance/period";
 import { loadRetention } from "@/domain/retention/retention.service";
@@ -43,7 +44,7 @@ export async function BusinessWidgets({ user, timezone }: { user: AuthUser; time
         <>
           <StatCard
             label="Выручка сегодня"
-            value={formatRub(netPaid(todayPayments))}
+            value={formatRub(netPaid(todayPayments.filter(isRevenuePayment)))}
             hint="оплаты за день"
             icon={Wallet}
             tone="success"
@@ -52,7 +53,7 @@ export async function BusinessWidgets({ user, timezone }: { user: AuthUser; time
           {canReports && (
             <StatCard
               label="Выручка за месяц"
-              value={formatRub(netPaid(monthPayments))}
+              value={formatRub(netPaid(monthPayments.filter(isRevenuePayment)))}
               hint="финансы и прибыль"
               icon={TrendingUp}
               tone="success"

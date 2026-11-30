@@ -28,6 +28,7 @@ export function PaymentForm({
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [method, setMethod] = useState("CASH");
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -46,9 +47,11 @@ export function PaymentForm({
         method: form.get("method"),
         amount,
         paidOn: String(form.get("paidOn") ?? ""),
-        comment: String(form.get("comment") ?? "").trim()
+        comment: String(form.get("comment") ?? "").trim(),
+        giftCertificateNumber: String(form.get("giftCertificateNumber") ?? "").trim()
       });
       formElement.reset();
+      setMethod("CASH");
       router.refresh();
     } catch (err) {
       setError(errorMessage(err));
@@ -69,7 +72,7 @@ export function PaymentForm({
           />
         </Field>
         <Field label="Способ">
-          <Select name="method" defaultValue="CASH">
+          <Select name="method" value={method} onChange={(event) => setMethod(event.target.value)}>
             {Object.entries(paymentMethodLabels).map(([value, label]) => (
               <option key={value} value={value}>
                 {label}
@@ -77,6 +80,11 @@ export function PaymentForm({
             ))}
           </Select>
         </Field>
+        {method === "CERTIFICATE" && (
+          <Field label="Номер сертификата" hint="Например, S-7KQ2MX">
+            <Input name="giftCertificateNumber" required maxLength={32} autoComplete="off" />
+          </Field>
+        )}
         <Field label="Дата">
           <Input name="paidOn" type="date" defaultValue={today} max={today} />
         </Field>

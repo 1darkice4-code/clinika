@@ -4,6 +4,7 @@ import { isoWeekday } from "@/domain/analytics/utilization";
 import { ACTIVE_APPOINTMENT_STATUSES } from "@/domain/booking/overlap";
 import { paymentMethodLabels } from "@/domain/crm/finance-labels";
 import { loadDebts } from "@/domain/finance/debts";
+import { isRevenuePayment } from "@/domain/finance/gift-certificate";
 import { formatRub, netPaid, profitAndLoss, totalsByMethod } from "@/domain/finance/money";
 import { dayRange } from "@/domain/finance/period";
 import { matchChannel } from "@/domain/marketing/channels";
@@ -148,11 +149,12 @@ export async function loadDailyReport(dateKey: string, timezone: string): Promis
     }),
     loadLaserLoad(timezone, addDaysToDateKey(dateKey, 1))
   ]);
-  const totals = totalsByMethod(payments);
+  const revenuePayments = payments.filter(isRevenuePayment);
+  const totals = totalsByMethod(revenuePayments);
   return {
     dateLabel: dayLabel(dateKey, { day: "numeric", month: "long", weekday: "short" }),
     ...countStatuses(visits),
-    revenue: netPaid(payments),
+    revenue: netPaid(revenuePayments),
     byMethod: (Object.keys(totals) as PaymentMethod[])
       .filter((method) => totals[method] !== 0)
       .map((method) => ({ label: paymentMethodLabels[method], amount: totals[method] })),
@@ -196,7 +198,7 @@ export async function loadWeeklyReport(
       }),
       loadRetention(timezone, now)
     ]);
-  const pnl = profitAndLoss({ payments, expenses });
+  const pnl = profitAndLoss({ payments: payments.filter(isRevenuePayment), expenses });
   const byChannel = new Map<string, number>();
   for (const client of clients) {
     const name = matchChannel(client.firstAttribution?.source, channels)?.name ?? "другое";
@@ -206,7 +208,7 @@ export async function loadWeeklyReport(
   return {
     rangeLabel: weekRangeLabel(weekStart),
     revenue: pnl.net,
-    previousRevenue: netPaid(previousPayments),
+    previousRevenue: netPaid(previousPayments.filter(isRevenuePayment)),
     expenses: pnl.expenses,
     profit: pnl.profit,
     completed,

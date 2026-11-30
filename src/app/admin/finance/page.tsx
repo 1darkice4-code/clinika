@@ -30,6 +30,7 @@ import { loadDebts } from "@/domain/finance/debts";
 import { averageCheck, formatRub, profitAndLoss, totalsByMethod } from "@/domain/finance/money";
 import { dayRange, monthKeyOf, monthLabel, monthRange, parseMonthKey, shiftMonth } from "@/domain/finance/period";
 import { ACCOUNTANT_EXPORTS, accountantExportLabels } from "@/domain/finance/accountant-export";
+import { isRevenuePayment } from "@/domain/finance/gift-certificate";
 import {
   addDaysToDateKey,
   formatClinicDate,
@@ -81,9 +82,11 @@ export default async function FinancePage({
     loadActiveChannels()
   ]);
 
-  const pnl = profitAndLoss({ payments, expenses });
+  // Погашения сертификатом закрывают долг по визиту, но не входят в выручку: деньги получены
+  // при продаже сертификата.
+  const pnl = profitAndLoss({ payments: payments.filter(isRevenuePayment), expenses });
   const byMethod = totalsByMethod(payments);
-  const todayByMethod = totalsByMethod(todayPayments);
+  const todayByMethod = totalsByMethod(todayPayments.filter(isRevenuePayment));
   const todayTotal = Object.values(todayByMethod).reduce((sum, value) => sum + value, 0);
   const debtTotal = debts.reduce((sum, item) => sum + item.balance.due, 0);
 
@@ -151,7 +154,14 @@ export default async function FinancePage({
                   key={method}
                   className="flex justify-between gap-3 border-b pb-2 last:border-0"
                 >
-                  <dt>{paymentMethodLabels[method as keyof typeof paymentMethodLabels]}</dt>
+                  <dt>
+                    {paymentMethodLabels[method as keyof typeof paymentMethodLabels]}
+                    {method === "CERTIFICATE" && (
+                      <span className="block text-xs text-muted-foreground">
+                        погашения — не в выручке: деньги получены при продаже
+                      </span>
+                    )}
+                  </dt>
                   <dd className="font-medium tabular-nums">{formatRub(total)}</dd>
                 </div>
               ))}
@@ -343,7 +353,7 @@ async function CashierView({ timezone, now }: { timezone: string; now: Date }) {
     }),
     loadDebts()
   ]);
-  const byMethod = totalsByMethod(payments);
+  const byMethod = totalsByMethod(payments.filter(isRevenuePayment));
   const total = Object.values(byMethod).reduce((sum, value) => sum + value, 0);
   const debtTotal = debts.reduce((sum, item) => sum + item.balance.due, 0);
 

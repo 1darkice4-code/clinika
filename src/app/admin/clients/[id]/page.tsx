@@ -4,8 +4,10 @@ import { ArrowLeft, CalendarPlus, MessageSquarePlus } from "lucide-react";
 import { permissions } from "@/config/permissions";
 import { ClientForm } from "@/components/admin/client-form";
 import { ClientMessengers } from "@/components/admin/client-messengers";
+import { isRevenuePayment } from "@/domain/finance/gift-certificate";
 import { isMedicalDocumentKind, medicalDocumentLabels } from "@/domain/legal/medical-documents";
 import { ClientNotes } from "@/components/admin/client-notes";
+import { MergeClientForm } from "@/components/admin/merge-client-form";
 import { ContactActions } from "@/components/admin/contact-actions";
 import { PageHeader } from "@/components/admin/page-header";
 import { PaymentForm } from "@/components/admin/payment-form";
@@ -43,7 +45,12 @@ import { canManageAllTasks } from "@/domain/task/task.service";
 import { formatClinicDate, formatClinicDateTime, formatDateInTimezone } from "@/lib/date-time";
 import { prisma } from "@/lib/prisma";
 
-const contactLabels = { PHONE: "звонок", WHATSAPP: "WhatsApp", TELEGRAM: "Telegram", EMAIL: "email" } as const;
+const contactLabels = {
+  PHONE: "звонок",
+  WHATSAPP: "WhatsApp",
+  TELEGRAM: "Telegram",
+  EMAIL: "email"
+} as const;
 
 export default async function ClientDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const user = await getCurrentUser();
@@ -67,15 +74,28 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ i
       tags: { include: { tag: true } },
       assignedUser: true,
       referredBy: { select: { id: true, firstName: true, lastName: true, phone: true } },
-      referrals: { where: { deletedAt: null }, select: { id: true, firstName: true, lastName: true } },
+      referrals: {
+        where: { deletedAt: null },
+        select: { id: true, firstName: true, lastName: true }
+      },
       firstAttribution: { select: { source: true } },
-      notes: { where: { deletedAt: null }, orderBy: { createdAt: "desc" }, include: { author: true } },
+      notes: {
+        where: { deletedAt: null },
+        orderBy: { createdAt: "desc" },
+        include: { author: true }
+      },
       leads: { orderBy: { createdAt: "desc" }, take: 10, include: { service: true } },
       appointments: {
         where: { deletedAt: null },
         orderBy: { startsAtUtc: "desc" },
         take: 30,
-        include: { service: true, specialist: true, resource: true, payments: true, packageUsage: { select: { id: true } } }
+        include: {
+          service: true,
+          specialist: true,
+          resource: true,
+          payments: true,
+          packageUsage: { select: { id: true } }
+        }
       },
       consents: { orderBy: { acceptedAt: "desc" }, include: { legalDocument: true } },
       messengers: { orderBy: { linkedAt: "desc" } },
@@ -88,7 +108,20 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ i
         include: { payments: true, _count: { select: { usages: true } } }
       },
       payments: { orderBy: { paidAt: "desc" }, take: 30 },
-      protocols: { orderBy: { createdAt: "desc" }, take: 20, include: { appointment: { select: { id: true, publicNumber: true, startsAtUtc: true, service: { select: { name: true } } } } } },
+      protocols: {
+        orderBy: { createdAt: "desc" },
+        take: 20,
+        include: {
+          appointment: {
+            select: {
+              id: true,
+              publicNumber: true,
+              startsAtUtc: true,
+              service: { select: { name: true } }
+            }
+          }
+        }
+      },
       tasks: {
         where: { status: "OPEN" },
         orderBy: { dueAt: "asc" },
@@ -121,14 +154,17 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ i
   }));
   const completed = visits.filter((visit) => visit.appointment.status === "COMPLETED");
   const debt = completed.reduce((sum, visit) => sum + Math.max(0, visit.balance.due), 0);
-  const totalPaid = netPaid(client.payments);
+  // Погашения сертификатом — не деньги клиента: их заплатил покупатель сертификата.
+  const totalPaid = netPaid(client.payments.filter(isRevenuePayment));
   const manageAllTasks = canManageAllTasks(user!);
 
   return (
     <div className="space-y-6">
-      <Link href="/admin/clients" className="inline-flex items-center gap-2 text-sm text-primary hover:underline">
-        <ArrowLeft className="h-4 w-4" />
-        К списку клиентов
+      <Link
+        href="/admin/clients"
+        className="inline-flex items-center gap-2 text-sm text-primary hover:underline"
+      >
+        <ArrowLeft className="h-4 w-4" />К списку клиентов
       </Link>
 
       <PageHeader
@@ -186,7 +222,11 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ i
             <Card>
               <CardContent className="pt-6 text-sm">
                 <p className="text-muted-foreground">Долг</p>
-                <p className={`mt-1 text-2xl font-semibold tabular-nums ${debt > 0 ? "text-destructive" : ""}`}>{formatRub(debt)}</p>
+                <p
+                  className={`mt-1 text-2xl font-semibold tabular-nums ${debt > 0 ? "text-destructive" : ""}`}
+                >
+                  {formatRub(debt)}
+                </p>
               </CardContent>
             </Card>
           </>
@@ -195,7 +235,9 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ i
           <CardContent className="pt-6 text-sm">
             <p className="text-muted-foreground">Последний визит</p>
             <p className="mt-1 text-2xl font-semibold">
-              {completed[0] ? formatClinicDate(completed[0].appointment.startsAtUtc, timezone) : "—"}
+              {completed[0]
+                ? formatClinicDate(completed[0].appointment.startsAtUtc, timezone)
+                : "—"}
             </p>
           </CardContent>
         </Card>
@@ -210,7 +252,11 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ i
             </div>
             <div>
               <dt className="text-muted-foreground">Дата рождения</dt>
-              <dd className="mt-1 font-medium">{client.birthDate ? client.birthDate.toLocaleDateString("ru-RU", { timeZone: "UTC" }) : "—"}</dd>
+              <dd className="mt-1 font-medium">
+                {client.birthDate
+                  ? client.birthDate.toLocaleDateString("ru-RU", { timeZone: "UTC" })
+                  : "—"}
+              </dd>
             </div>
             <div>
               <dt className="text-muted-foreground">Связь</dt>
@@ -222,17 +268,28 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ i
             </div>
             <div>
               <dt className="text-muted-foreground">Согласие на обработку ПДн</dt>
-              <dd className="mt-1 font-medium">{client.personalDataConsentAt ? formatClinicDate(client.personalDataConsentAt, timezone) : "Нет"}</dd>
+              <dd className="mt-1 font-medium">
+                {client.personalDataConsentAt
+                  ? formatClinicDate(client.personalDataConsentAt, timezone)
+                  : "Нет"}
+              </dd>
             </div>
             <div>
               <dt className="text-muted-foreground">Согласие на рассылку</dt>
-              <dd className="mt-1 font-medium">{client.marketingConsentAt ? formatClinicDate(client.marketingConsentAt, timezone) : "Нет"}</dd>
+              <dd className="mt-1 font-medium">
+                {client.marketingConsentAt
+                  ? formatClinicDate(client.marketingConsentAt, timezone)
+                  : "Нет"}
+              </dd>
             </div>
             <div>
               <dt className="text-muted-foreground">Порекомендовал(а)</dt>
               <dd className="mt-1 font-medium">
                 {client.referredBy ? (
-                  <Link href={`/admin/clients/${client.referredBy.id}`} className="text-primary hover:underline">
+                  <Link
+                    href={`/admin/clients/${client.referredBy.id}`}
+                    className="text-primary hover:underline"
+                  >
                     {client.referredBy.firstName} {client.referredBy.lastName ?? ""}
                   </Link>
                 ) : (
@@ -248,7 +305,10 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ i
                   : client.referrals.map((friend, index) => (
                       <span key={friend.id}>
                         {index > 0 && ", "}
-                        <Link href={`/admin/clients/${friend.id}`} className="text-primary hover:underline">
+                        <Link
+                          href={`/admin/clients/${friend.id}`}
+                          className="text-primary hover:underline"
+                        >
                           {friend.firstName}
                         </Link>
                       </span>
@@ -257,11 +317,15 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ i
             </div>
           </dl>
           {client.internalComment && (
-            <p className="mt-4 whitespace-pre-wrap rounded-md bg-muted px-3 py-2 text-sm text-muted-foreground">{client.internalComment}</p>
+            <p className="mt-4 whitespace-pre-wrap rounded-md bg-muted px-3 py-2 text-sm text-muted-foreground">
+              {client.internalComment}
+            </p>
           )}
           {canWrite && (
             <details className="mt-4 rounded-md border p-3">
-              <summary className="cursor-pointer text-sm font-medium">Изменить данные клиента</summary>
+              <summary className="cursor-pointer text-sm font-medium">
+                Изменить данные клиента
+              </summary>
               <div className="mt-4">
                 <ClientForm
                   channels={channels}
@@ -309,14 +373,19 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ i
               <div>
                 <p className="font-medium">{appointment.service.name}</p>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  {formatClinicDateTime(appointment.startsAtUtc, timezone)} · {performerLabel(appointment)} · {appointment.publicNumber}
+                  {formatClinicDateTime(appointment.startsAtUtc, timezone)} ·{" "}
+                  {performerLabel(appointment)} · {appointment.publicNumber}
                 </p>
               </div>
               <span className="flex flex-wrap gap-2">
                 {canReadFinance && appointment.status === "COMPLETED" && (
-                  <Badge className={paymentStateClasses[balance.state]}>{paymentStateLabels[balance.state]}</Badge>
+                  <Badge className={paymentStateClasses[balance.state]}>
+                    {paymentStateLabels[balance.state]}
+                  </Badge>
                 )}
-                <Badge className={appointmentStatusClasses[appointment.status]}>{appointmentStatusLabels[appointment.status]}</Badge>
+                <Badge className={appointmentStatusClasses[appointment.status]}>
+                  {appointmentStatusLabels[appointment.status]}
+                </Badge>
               </span>
             </Link>
           ))}
@@ -330,7 +399,9 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ i
               <CardTitle>Абонементы</CardTitle>
             </CardHeader>
             <CardContent className="grid gap-4">
-              {client.packages.length === 0 && <p className="text-sm text-muted-foreground">Абонементов нет.</p>}
+              {client.packages.length === 0 && (
+                <p className="text-sm text-muted-foreground">Абонементов нет.</p>
+              )}
               {client.packages.map((item) => {
                 const state = packageState({
                   status: item.status,
@@ -340,21 +411,34 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ i
                   now
                 });
                 return (
-                  <div key={item.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-3 text-sm">
+                  <div
+                    key={item.id}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-3 text-sm"
+                  >
                     <span>
-                      <span className="font-medium">{item.title}</span> · осталось {packageRemaining(item.totalSessions, item._count.usages)} из{" "}
-                      {item.totalSessions} · оплачено {formatRub(netPaid(item.payments))} из {formatRub(item.price)}
+                      <span className="font-medium">{item.title}</span> · осталось{" "}
+                      {packageRemaining(item.totalSessions, item._count.usages)} из{" "}
+                      {item.totalSessions} · оплачено {formatRub(netPaid(item.payments))} из{" "}
+                      {formatRub(item.price)}
                       {item.expiresAt && ` · до ${formatClinicDate(item.expiresAt, timezone)}`}
                     </span>
-                    <Badge className={packageStateClasses[state]}>{packageStateLabels[state]}</Badge>
+                    <Badge className={packageStateClasses[state]}>
+                      {packageStateLabels[state]}
+                    </Badge>
                   </div>
                 );
               })}
               {canWriteFinance && (
                 <details className="rounded-md border p-3">
-                  <summary className="cursor-pointer text-sm font-medium">Оформить абонемент</summary>
+                  <summary className="cursor-pointer text-sm font-medium">
+                    Оформить абонемент
+                  </summary>
                   <div className="mt-4">
-                    <SellPackageForm services={packageServices} today={today} initialClient={{ id: client.id, name, phone: client.phone }} />
+                    <SellPackageForm
+                      services={packageServices}
+                      today={today}
+                      initialClient={{ id: client.id, name, phone: client.phone }}
+                    />
                   </div>
                 </details>
               )}
@@ -368,7 +452,10 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ i
             <CardContent className="grid gap-4">
               <ul className="grid gap-2 text-sm">
                 {client.payments.map((payment) => (
-                  <li key={payment.id} className={`flex flex-wrap justify-between gap-2 rounded-md border p-3 ${payment.voidedAt ? "opacity-50" : ""}`}>
+                  <li
+                    key={payment.id}
+                    className={`flex flex-wrap justify-between gap-2 rounded-md border p-3 ${payment.voidedAt ? "opacity-50" : ""}`}
+                  >
                     <span>
                       <span className="font-medium tabular-nums">
                         {payment.kind === "REFUND" ? "−" : ""}
@@ -378,14 +465,20 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ i
                       {payment.comment && ` · ${payment.comment}`}
                       {payment.voidedAt && ` · отменён`}
                     </span>
-                    <span className="tabular-nums text-muted-foreground">{formatClinicDate(payment.paidAt, timezone)}</span>
+                    <span className="tabular-nums text-muted-foreground">
+                      {formatClinicDate(payment.paidAt, timezone)}
+                    </span>
                   </li>
                 ))}
-                {client.payments.length === 0 && <li className="text-muted-foreground">Платежей нет.</li>}
+                {client.payments.length === 0 && (
+                  <li className="text-muted-foreground">Платежей нет.</li>
+                )}
               </ul>
               {canWriteFinance && (
                 <details className="rounded-md border p-3">
-                  <summary className="cursor-pointer text-sm font-medium">Внести оплату или возврат без визита</summary>
+                  <summary className="cursor-pointer text-sm font-medium">
+                    Внести оплату или возврат без визита
+                  </summary>
                   <div className="mt-4">
                     <PaymentForm clientId={client.id} today={today} />
                   </div>
@@ -406,13 +499,20 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ i
               tasks={client.tasks}
               timezone={timezone}
               now={now}
-              canEdit={(task) => canWriteTasks && (manageAllTasks || task.assignedUserId === user!.id)}
+              canEdit={(task) =>
+                canWriteTasks && (manageAllTasks || task.assignedUserId === user!.id)
+              }
             />
             {canWriteTasks && (
               <details className="rounded-md border p-3">
                 <summary className="cursor-pointer text-sm font-medium">Добавить задачу</summary>
                 <div className="mt-4">
-                  <TaskForm users={users} today={today} canAssign={manageAllTasks} fixedClient={{ id: client.id, name, phone: client.phone }} />
+                  <TaskForm
+                    users={users}
+                    today={today}
+                    canAssign={manageAllTasks}
+                    fixedClient={{ id: client.id, name, phone: client.phone }}
+                  />
                 </div>
               </details>
             )}
@@ -428,17 +528,26 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ i
           <CardContent>
             <ul className="grid gap-2 text-sm">
               {client.signedDocuments.map((document) => (
-                <li key={document.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-2">
+                <li
+                  key={document.id}
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-2"
+                >
                   <span>
                     <span className="font-medium">
-                      {isMedicalDocumentKind(document.kind) ? medicalDocumentLabels[document.kind] : document.kind}
+                      {isMedicalDocumentKind(document.kind)
+                        ? medicalDocumentLabels[document.kind]
+                        : document.kind}
                     </span>{" "}
                     <span className="text-muted-foreground">
-                      подписан {formatClinicDate(document.signedAt, timezone)} · форма {document.version}
+                      подписан {formatClinicDate(document.signedAt, timezone)} · форма{" "}
+                      {document.version}
                     </span>
                   </span>
                   {document.appointment && (
-                    <Link href={`/admin/appointments/${document.appointment.id}`} className="text-primary hover:underline">
+                    <Link
+                      href={`/admin/appointments/${document.appointment.id}`}
+                      className="text-primary hover:underline"
+                    >
                       {document.appointment.publicNumber}
                     </Link>
                   )}
@@ -462,7 +571,9 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ i
                 id: link.id,
                 label: link.platform === "max" ? "MAX" : "Telegram",
                 linkedOn: formatClinicDate(link.linkedAt, timezone),
-                unsubscribedOn: link.unsubscribedAt ? formatClinicDate(link.unsubscribedAt, timezone) : null
+                unsubscribedOn: link.unsubscribedAt
+                  ? formatClinicDate(link.unsubscribedAt, timezone)
+                  : null
               }))}
             />
           </CardContent>
@@ -490,10 +601,16 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ i
                 ].filter(Boolean);
                 return (
                   <li key={protocol.id} className="rounded-md border p-3">
-                    <Link href={`/admin/appointments/${protocol.appointment.id}`} className="font-medium text-primary hover:underline">
-                      {formatClinicDate(protocol.appointment.startsAtUtc, timezone)} · {protocol.appointment.service.name}
+                    <Link
+                      href={`/admin/appointments/${protocol.appointment.id}`}
+                      className="font-medium text-primary hover:underline"
+                    >
+                      {formatClinicDate(protocol.appointment.startsAtUtc, timezone)} ·{" "}
+                      {protocol.appointment.service.name}
                     </Link>
-                    <p className="mt-1 text-muted-foreground">{details.join(" · ") || "без параметров"}</p>
+                    <p className="mt-1 text-muted-foreground">
+                      {details.join(" · ") || "без параметров"}
+                    </p>
                   </li>
                 );
               })}
@@ -509,14 +626,19 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ i
           </CardHeader>
           <CardContent className="grid gap-2">
             {client.leads.map((lead) => (
-              <div key={lead.id} className="flex items-center justify-between gap-3 rounded-md border p-3 text-sm">
+              <div
+                key={lead.id}
+                className="flex items-center justify-between gap-3 rounded-md border p-3 text-sm"
+              >
                 <div>
                   <p className="font-medium">{lead.service?.name ?? "Услуга не выбрана"}</p>
                   <p className="mt-1 text-xs text-muted-foreground">
                     №{lead.publicNumber} · {formatClinicDate(lead.createdAt, timezone)}
                   </p>
                 </div>
-                <Badge className={leadStatusClasses[lead.status]}>{leadStatusLabels[lead.status]}</Badge>
+                <Badge className={leadStatusClasses[lead.status]}>
+                  {leadStatusLabels[lead.status]}
+                </Badge>
               </div>
             ))}
           </CardContent>
@@ -530,10 +652,14 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ i
           </CardHeader>
           <CardContent className="grid gap-2 text-sm">
             {client.consents.map((consent) => (
-              <div key={consent.id} className="flex items-center justify-between gap-3 rounded-md border p-3">
+              <div
+                key={consent.id}
+                className="flex items-center justify-between gap-3 rounded-md border p-3"
+              >
                 <span>{consent.legalDocument.title}</span>
                 <span className="text-muted-foreground">
-                  {formatClinicDate(consent.acceptedAt, timezone)} · {consent.source === "ADMIN" ? "в клинике" : "на сайте"}
+                  {formatClinicDate(consent.acceptedAt, timezone)} ·{" "}
+                  {consent.source === "ADMIN" ? "в клинике" : "на сайте"}
                   {consent.revokedAt ? " · отозвано" : ""}
                 </span>
               </div>
@@ -559,6 +685,27 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ i
           />
         </CardContent>
       </Card>
+
+      {canWrite && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Объединить с дублем</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <details className="rounded-md border p-3">
+              <summary className="cursor-pointer text-sm font-medium">
+                Найти вторую карточку этого клиента
+              </summary>
+              <div className="mt-3">
+                <MergeClientForm
+                  clientId={client.id}
+                  clientName={`${client.firstName} ${client.lastName ?? ""}`.trim()}
+                />
+              </div>
+            </details>
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
 }

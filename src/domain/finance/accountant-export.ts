@@ -34,6 +34,23 @@ export function toExcelCsv(
 
 const money = (value: number) => (value / 1).toFixed(0);
 
+function paymentBasis(payment: {
+  method: string;
+  appointment: { publicNumber: string; service: { name: string } } | null;
+  package: { title: string } | null;
+  giftCertificate: { number: string } | null;
+}): string {
+  const certificate = payment.giftCertificate?.number;
+  // Продажа сертификата — выручка; оплата сертификатом — погашение, деньги получены при продаже.
+  if (certificate && payment.method !== "CERTIFICATE") return `Продажа сертификата ${certificate}`;
+  const redeemed = certificate ? ` (сертификатом ${certificate})` : "";
+  if (payment.appointment) {
+    return `Запись ${payment.appointment.publicNumber}: ${payment.appointment.service.name}${redeemed}`;
+  }
+  if (payment.package) return `Абонемент: ${payment.package.title}${redeemed}`;
+  return `Аванс${redeemed}`;
+}
+
 export async function buildAccountantExport(
   type: AccountantExport,
   from: string,
@@ -50,7 +67,8 @@ export async function buildAccountantExport(
       include: {
         client: { select: { firstName: true, lastName: true, phone: true } },
         appointment: { select: { publicNumber: true, service: { select: { name: true } } } },
-        package: { select: { title: true } }
+        package: { select: { title: true } },
+        giftCertificate: { select: { number: true } }
       }
     });
     const columns = [
@@ -68,11 +86,7 @@ export async function buildAccountantExport(
       Дата: formatClinicDateTime(payment.paidAt, timezone),
       Клиент: [payment.client.lastName, payment.client.firstName].filter(Boolean).join(" "),
       Телефон: payment.client.phone,
-      Основание: payment.appointment
-        ? `Запись ${payment.appointment.publicNumber}: ${payment.appointment.service.name}`
-        : payment.package
-          ? `Абонемент: ${payment.package.title}`
-          : "Аванс",
+      Основание: paymentBasis(payment),
       Вид: payment.kind === "REFUND" ? "Возврат" : "Оплата",
       Способ: paymentMethodLabels[payment.method],
       Сумма: money(payment.kind === "REFUND" ? -payment.amount : payment.amount),

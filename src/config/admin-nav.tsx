@@ -6,6 +6,7 @@ import {
   Boxes,
   CalendarClock,
   CalendarDays,
+  Gift,
   ClipboardList,
   HeartHandshake,
   LayoutDashboard,
@@ -67,6 +68,7 @@ export const adminNavGroups: AdminNavGroup[] = [
     items: [
       { href: "/admin/finance", label: "Финансы", icon: Wallet, permission: permissions.financeRead },
       { href: "/admin/packages", label: "Абонементы", icon: Ticket, permission: permissions.financeRead },
+      { href: "/admin/certificates", label: "Сертификаты", icon: Gift, permission: permissions.financeRead },
       { href: "/admin/payroll", label: "Зарплата", icon: BadgeRussianRuble, permission: permissions.payrollManage }
     ]
   },

@@ -342,6 +342,7 @@ model Client {
   protocols        ProcedureProtocol[]
   messengers       ClientMessenger[]
   signedDocuments  SignedDocument[]
+  giftCertificates GiftCertificate[]
 
   @@unique([normalizedPhone])
   @@index([email])
@@ -1077,28 +1078,32 @@ model AuditLog {
 /// Деньги от клиента или возврат клиенту. Сумма всегда положительная, направление
 /// задаёт kind. Отменённые платежи (voidedAt) в итогах не участвуют.
 model Payment {
-  id              String        @id @default(cuid())
-  clientId        String
-  appointmentId   String?
-  packageId       String?
-  kind            PaymentKind   @default(PAYMENT)
-  method          PaymentMethod
-  amount          Int
-  paidAt          DateTime      @default(now())
-  comment         String?
-  createdByUserId String?
-  voidedAt        DateTime?
-  voidReason      String?
-  createdAt       DateTime      @default(now())
+  id                String        @id @default(cuid())
+  clientId          String
+  appointmentId     String?
+  packageId         String?
+  /// Сертификат: продажа (любой способ) или погашение (способ «Сертификат»).
+  giftCertificateId String?
+  kind              PaymentKind   @default(PAYMENT)
+  method            PaymentMethod
+  amount            Int
+  paidAt            DateTime      @default(now())
+  comment           String?
+  createdByUserId   String?
+  voidedAt          DateTime?
+  voidReason        String?
+  createdAt         DateTime      @default(now())
 
-  client      Client         @relation(fields: [clientId], references: [id])
-  appointment Appointment?   @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
-  package     ClientPackage? @relation(fields: [packageId], references: [id], onDelete: SetNull)
+  client          Client           @relation(fields: [clientId], references: [id])
+  appointment     Appointment?     @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
+  package         ClientPackage?   @relation(fields: [packageId], references: [id], onDelete: SetNull)
+  giftCertificate GiftCertificate? @relation(fields: [giftCertificateId], references: [id], onDelete: SetNull)
 
   @@index([paidAt])
   @@index([clientId, paidAt])
   @@index([appointmentId])
   @@index([packageId])
+  @@index([giftCertificateId])
 }
 
 /// Абонемент (курс) клиента на N сеансов одной услуги. Остаток = totalSessions − usages.
@@ -1298,4 +1303,24 @@ model SignedDocument {
 
   @@index([clientId])
   @@index([appointmentId])
+}
+
+/// Подарочный сертификат. Продажа — оплата с этим сертификатом; погашение — оплата визита
+/// способом «Сертификат». Остаток = номинал − погашения (без отменённых).
+model GiftCertificate {
+  id              String    @id @default(cuid())
+  number          String    @unique
+  amount          Int
+  buyerClientId   String
+  recipientName   String?
+  soldAt          DateTime  @default(now())
+  expiresAt       DateTime
+  cancelledAt     DateTime?
+  comment         String?
+  createdByUserId String?
+
+  buyer    Client    @relation(fields: [buyerClientId], references: [id])
+  payments Payment[]
+
+  @@index([buyerClientId])
 }

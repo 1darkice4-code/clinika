@@ -18,7 +18,8 @@ export async function loadChannelReport(month: string, timezone: string) {
       select: { firstAttribution: { select: { source: true } } }
     }),
     prisma.payment.findMany({
-      where: { paidAt: inMonth, voidedAt: null },
+      // Погашения сертификатом — не новые деньги: продажа сертификата уже посчитана.
+      where: { paidAt: inMonth, voidedAt: null, method: { not: "CERTIFICATE" } },
       select: {
         kind: true,
         amount: true,

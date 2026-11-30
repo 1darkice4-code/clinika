@@ -115,6 +115,8 @@ export default async function AppointmentDetailPage({
             clientId: appointment.clientId,
             appointmentId: null,
             packageId: null,
+            // Оплата за сертификат — не аванс; оплата сертификатом без визита — аванс.
+            OR: [{ giftCertificateId: null }, { method: "CERTIFICATE" }],
             kind: "PAYMENT",
             voidedAt: null
           },
