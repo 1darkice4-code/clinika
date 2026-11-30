@@ -43,15 +43,86 @@
 - **Курс.** `Service.repeatIntervalDays` (лазер — 42 дня, ботулотоксин — 120) задаёт, когда звать на
   следующий сеанс; клиенты с будущей записью на ту же услугу в список не попадают.
 
-## Выкатка
+## Выкатка на прод
 
-1. `npx prisma migrate deploy` — применит `000006_crm_suite` (таблицы, ограничения, права ролям,
-   интервалы курсов, 11 стартовых каналов).
-2. Проверить вход под владельцем и администратором: в меню появятся «Задачи», «Удержание»,
-   «Маркетинг», «Рассылки», «Финансы», «Абонементы», «Зарплата» (только владелец), «Склад».
-3. В «Настройках» заполнить ссылки для отзывов; в «Зарплате» — проценты и оклады специалистов.
-4. После правок прайса в коде — `npx tsx scripts/publish-current-price-list.ts`, затем
-   `npx tsx scripts/publish-laser-combo.ts`.
+Прод собирается из исходников на сервере через `docker-compose.prod.yml`. Команды выполняются в
+каталоге проекта на сервере.
+
+1. Резервная копия базы. Каталог `.backup` исключён из git и из сборки образа, поэтому копия с
+   персональными данными не попадёт в образ:
+
+   ```bash
+   mkdir -p .backup && docker compose -f docker-compose.prod.yml exec -T postgres pg_dump -U clinika -d clinika --format=custom > .backup/before-crm-$(date +%F-%H%M).dump
+   ```
+
+2. Обновить код до выкатываемого коммита: `git fetch` нужной ветки, затем `git merge --ff-only <коммит>`.
+3. Собрать образы приложения и миграций. Старая версия продолжает работать:
+
+   ```bash
+   docker compose -f docker-compose.prod.yml --profile tools build
+   ```
+
+4. Применить миграции. `000006_crm_suite` добавляет:
+   - таблицы, ограничения и права ролям;
+   - интервалы курсов;
+   - 11 стартовых каналов.
+
+   Миграция только добавляет таблицы и поля, поэтому работающая старая версия её переносит:
+
+   ```bash
+   docker compose -f docker-compose.prod.yml --profile tools run --rm migrate
+   ```
+
+5. Опубликовать прайс, комплексы и карточку специалиста из кода. Это нужно, когда изменились
+   `current-price-list.ts`, `laser-combo.ts` или `laser-specialist.ts`. Скрипт прайса скрывает
+   услуги, которых нет в коде: если услуги добавляли через админку, сначала перенесите их в код.
+
+   ```bash
+   docker compose -f docker-compose.prod.yml --profile tools run --rm migrate npx tsx scripts/publish-current-price-list.ts
+   ```
+
+   ```bash
+   docker compose -f docker-compose.prod.yml --profile tools run --rm migrate npx tsx scripts/publish-laser-combo.ts
+   ```
+
+   ```bash
+   docker compose -f docker-compose.prod.yml --profile tools run --rm migrate npx tsx scripts/publish-laser-specialist.ts
+   ```
+
+6. Перезапустить приложение. Сайт будет недоступен около 10–20 секунд:
+
+   ```bash
+   docker compose -f docker-compose.prod.yml up -d app
+   ```
+
+7. Проверить:
+
+   ```bash
+   curl -fsS http://127.0.0.1:3100/api/health
+   ```
+
+   Затем войти в CRM:
+   - **Владелец.** В меню появятся «Задачи», «Удержание», «Маркетинг», «Рассылки», «Финансы»,
+     «Абонементы», «Зарплата» и «Склад». В «Финансах» видна прибыль.
+   - **Администратор.** «Финансы» открываются как «Касса»: деньги за сегодня и долги. Прибыли,
+     расходов, зарплаты и выгрузки базы нет.
+
+8. В «Настройках» заполнить ссылки для отзывов, в «Зарплате» — проценты и оклады специалистов.
+
+**Откат.** Вернуть предыдущий коммит через `git checkout`, затем снова шаги 3 и 6. Восстанавливать
+базу при этом не нужно: старая версия работает с новой схемой и не видит новых таблиц. Копию
+восстанавливают, только если испорчены данные. Всё, что внесли после копии, пропадёт:
+
+```bash
+docker compose -f docker-compose.prod.yml stop app
+```
+
+```bash
+docker compose -f docker-compose.prod.yml exec -T postgres pg_restore -U clinika -d clinika --clean --if-exists < .backup/before-crm-ДАТА.dump
+```
+
+Переменная `CLINIC_TIMEZONE` в compose-файлах кодом не используется. Часовой пояс клиники берётся
+из настроек CRM, по умолчанию `Asia/Chita`.
 
 ## Ограничения
 
