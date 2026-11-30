@@ -136,7 +136,7 @@ export default async function LaserComboPage({
           <section className={styles.visit} aria-labelledby="combo-visit">
             <h2 id="combo-visit">Перед визитом</h2>
             <ul>
-              <li>В стоимость входит обработка обеих зон на аппарате RUIKD LAMIS.</li>
+              <li>В стоимость входит обработка обеих зон на аппарате RUIKD Lamis XL.</li>
               <li>Добривание, если понадобится, оплачивается отдельно ({formatPrice(null, LASER_SHAVING_PRICE)}).</li>
               <li>При записи администратор подтвердит визит. У него можно уточнить подготовку и ограничения.</li>
             </ul>

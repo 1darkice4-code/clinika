@@ -164,7 +164,7 @@ export default async function LaserHairRemovalPage() {
           <section className={`${styles.priceSection} ${styles.laserEquipment}`} aria-labelledby="laser-room">
             <Image
               src="/clinic/laser-equipment.webp"
-              alt="Аппарат RUIKD LAMIS рядом с креслом в кабинете «Сияния»"
+              alt="Аппарат RUIKD Lamis XL рядом с креслом в кабинете «Сияния»"
               width={1160}
               height={1547}
               sizes="(max-width: 699px) 100vw, 42vw"
@@ -172,7 +172,7 @@ export default async function LaserHairRemovalPage() {
             <div>
               <h2 id="laser-room" className={`${home.title} ${styles.sectionTitle}`}>Кабинет и аппарат</h2>
               <p className={styles.sectionDescription}>
-                Лазерную эпиляцию в клинике «Сияние» проводит Нина Андреевна Коротова на аппарате RUIKD LAMIS.
+                Лазерную эпиляцию в клинике «Сияние» проводит Нина Андреевна Коротова на аппарате RUIKD Lamis XL.
               </p>
               <Link href="/specialists/nina-andreevna" className={home.textLink}>
                 О специалисте <ArrowRight size={16} aria-hidden="true" />
