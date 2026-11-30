@@ -8,6 +8,7 @@ import {
 } from "@/domain/promo/current-promo";
 import { LASER_COMBOS, comboRegularPrice } from "@/domain/service/laser-combo";
 import { LASER_SERVICES } from "@/domain/service/current-price-list";
+import { CODE_PRICE_CATALOG } from "@/domain/service/price-catalog";
 
 describe("laser combos", () => {
   it("are cheaper than their zones booked separately", () => {
@@ -35,7 +36,7 @@ describe("current promo", () => {
     expect(promoBookingHref({ service: "laser-full-body" })).toBe(
       `/booking?booking=laser&promo=${CURRENT_PROMO.code}&service=laser-full-body`
     );
-    expect(promoOffers().every((offer) => offer.bookingNote.length > 0)).toBe(true);
+    expect(promoOffers(CODE_PRICE_CATALOG).every((offer) => offer.bookingNote.length > 0)).toBe(true);
   });
 });
 

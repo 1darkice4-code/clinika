@@ -3,6 +3,7 @@ import { permissions } from "@/config/permissions";
 import { getCurrentUser } from "@/domain/auth/auth.service";
 import { assertPermission } from "@/domain/auth/rbac";
 import { writeAudit } from "@/domain/audit/audit.service";
+import { assertPriceFieldsUnchanged } from "@/domain/service/price-admin.service";
 import { assertResourceExists } from "@/app/api/admin/resources/validate";
 import { ConflictError, NotFoundError } from "@/lib/errors";
 import { jsonError, jsonOk } from "@/lib/http";
@@ -42,6 +43,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     const updated = await prisma.$transaction(async (tx) => {
       const before = await tx.service.findUnique({ where: { id } });
       if (!before) throw new NotFoundError("Услуга не найдена");
+      assertPriceFieldsUnchanged(user, before, input);
       const service = await tx.service.update({ where: { id }, data: input });
       await writeAudit({
         tx,

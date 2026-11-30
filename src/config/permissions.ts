@@ -30,7 +30,9 @@ export const permissions = {
   inventoryWrite: "inventory.write",
   protocolsRead: "protocols.read",
   protocolsWrite: "protocols.write",
-  payrollManage: "payroll.manage"
+  payrollManage: "payroll.manage",
+  /** Цены, курсы, длительности, видимость услуг на сайте и условия акции — только владелец. */
+  pricesWrite: "prices.write"
 } as const;
 
 export type PermissionCode = (typeof permissions)[keyof typeof permissions];

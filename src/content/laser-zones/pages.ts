@@ -1,6 +1,6 @@
-import { aftercareSection, buildLaserZonePage, preparationSection } from "./build";
+import { aftercareSection, defineLaserZonePage, preparationSection } from "./build";
 
-export const bikiniPage = buildLaserZonePage({
+export const bikiniPage = defineLaserZonePage({
   slug: "bikini",
   image: {
     src: "/clinic/laser-bikini-cutout.webp",
@@ -76,7 +76,7 @@ export const bikiniPage = buildLaserZonePage({
   ]
 });
 
-export const podmyshkiPage = buildLaserZonePage({
+export const podmyshkiPage = defineLaserZonePage({
   slug: "podmyshki",
   image: {
     src: "/clinic/laser-podmyshki-source-cutout.webp",
@@ -133,12 +133,12 @@ export const podmyshkiPage = buildLaserZonePage({
     },
     {
       question: "Сколько стоит курс?",
-      answer: "1 сеанс — 1 490 ₽, курс из 6 сеансов — 8 000 ₽, из 10 — 12 000 ₽."
+      answer: "1 сеанс — {price:laser-underarms:one}, курс из 6 сеансов — {price:laser-underarms:six}, из 10 — {price:laser-underarms:ten}."
     }
   ]
 });
 
-export const nogiPage = buildLaserZonePage({
+export const nogiPage = defineLaserZonePage({
   slug: "nogi",
   image: {
     src: "/clinic/laser-nogi-source-cutout.webp",
@@ -199,12 +199,12 @@ export const nogiPage = buildLaserZonePage({
     },
     {
       question: "Сколько стоит курс?",
-      answer: "Ноги полностью: 1 сеанс — 4 290 ₽, курс из 6 сеансов — 23 100 ₽, из 10 — 36 000 ₽."
+      answer: "Ноги полностью: 1 сеанс — {price:laser-full-legs:one}, курс из 6 сеансов — {price:laser-full-legs:six}, из 10 — {price:laser-full-legs:ten}."
     }
   ]
 });
 
-export const litsoPage = buildLaserZonePage({
+export const litsoPage = defineLaserZonePage({
   slug: "litso",
   title: "Лазерная эпиляция лица в Чите",
   shortName: "Лицо",
@@ -269,7 +269,7 @@ export const litsoPage = buildLaserZonePage({
   ]
 });
 
-export const rukiPage = buildLaserZonePage({
+export const rukiPage = defineLaserZonePage({
   slug: "ruki",
   image: {
     src: "/clinic/laser-ruki-source-cutout.webp",
@@ -314,7 +314,7 @@ export const rukiPage = buildLaserZonePage({
     },
     {
       question: "Что выгоднее — предплечья или руки полностью?",
-      answer: "Руки полностью стоят дешевле, чем плечи и предплечья по отдельности: 2 990 ₽ против 3 180 ₽ за сеанс."
+      answer: "Руки полностью стоят дешевле, чем плечи и предплечья по отдельности: {price:laser-full-arms:one} против {price:laser-shoulders+laser-forearms:one} за сеанс."
     },
     {
       question: "Можно ли делать летом?",
@@ -323,7 +323,7 @@ export const rukiPage = buildLaserZonePage({
   ]
 });
 
-export const muzhskayaPage = buildLaserZonePage({
+export const muzhskayaPage = defineLaserZonePage({
   slug: "dlya-muzhchin",
   image: {
     src: "/clinic/laser-muzhchiny-source-cutout.webp",
@@ -403,10 +403,10 @@ export const LASER_ZONE_PAGES = [bikiniPage, podmyshkiPage, nogiPage, litsoPage,
 export function zonePagePathForService(serviceSlug: string) {
   // Порядок важен: сначала специализированные страницы, мужская — для зон тела.
   const order = [bikiniPage, podmyshkiPage, nogiPage, litsoPage, rukiPage, muzhskayaPage];
-  return order.find((page) => (page.zones as readonly string[]).includes(serviceSlug))?.content.path ?? null;
+  return order.find((page) => (page.zones as readonly string[]).includes(serviceSlug))?.path ?? null;
 }
 
 export const LASER_ZONE_LINKS = [
   { path: "/lazernaya-epilyatsiya", name: "Все зоны и цены" },
-  ...LASER_ZONE_PAGES.map((page) => ({ path: page.content.path, name: page.content.shortName }))
+  ...LASER_ZONE_PAGES.map((page) => ({ path: page.path, name: page.shortName }))
 ];

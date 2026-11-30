@@ -6,7 +6,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useId } from "react";
-import { LASER_PRICE_GROUPS } from "@/domain/service/current-price-list";
+import type { CatalogLaserGroup } from "@/domain/service/price-catalog";
 import { formatPrice } from "@/lib/utils";
 import styles from "./laser-catalog.module.css";
 import type { LaserZone } from "./laser-zone-scene";
@@ -30,17 +30,15 @@ const mapZones = [
 
 const defaultZone = "legs";
 const defaultLegService = "laser-shins";
-const legs = LASER_PRICE_GROUPS.find(({ name }) => name === "Ноги")!;
-const legServices = [
-  ...legs.items.filter(({ slug }) => slug === defaultLegService),
-  ...legs.items.filter(({ slug }) => slug !== defaultLegService)
-];
 
+/** Цены зон — из прайса в CRM (`loadPriceCatalog().laserGroups`). */
 export function LaserCatalog({
+  laserGroups,
   bookableZones,
   phone,
   roomLink
 }: {
+  laserGroups: CatalogLaserGroup[];
   bookableZones: {
     slug: string;
     priceExact: number | null;
@@ -52,8 +50,13 @@ export function LaserCatalog({
 }) {
   const id = useId();
   const params = useSearchParams();
+  const legs = laserGroups.find(({ name }) => name === "Ноги") ?? laserGroups[0]!;
+  const legServices = [
+    ...legs.items.filter(({ slug }) => slug === defaultLegService),
+    ...legs.items.filter(({ slug }) => slug !== defaultLegService)
+  ];
   const activeZone = mapZones.find(({ slug }) => slug === params.get("zone"));
-  const group = LASER_PRICE_GROUPS.find(
+  const group = laserGroups.find(
     ({ name }) => name === activeZone?.name
   ) ?? legs;
   const zoneSlug = activeZone?.slug ?? defaultZone;

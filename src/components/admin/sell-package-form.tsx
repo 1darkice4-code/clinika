@@ -12,7 +12,13 @@ import { Input, Select } from "@/components/ui/input";
 import { paymentMethodLabels } from "@/domain/crm/finance-labels";
 import { defaultPackageExpiry, suggestedPackagePrice } from "@/domain/package/client-package";
 
-export type PackageServiceOption = { id: string; name: string; slug: string; price: number | null };
+export type PackageServiceOption = {
+  id: string;
+  name: string;
+  slug: string;
+  price: number | null;
+  coursePrices: { four: number | null; six: number | null; ten: number | null } | null;
+};
 
 export function SellPackageForm({
   services,
@@ -42,9 +48,9 @@ export function SellPackageForm({
     const service = services.find((item) => item.id === nextServiceId);
     if (service) {
       const suggested = suggestedPackagePrice({
-        serviceSlug: service.slug,
         sessions: nextSessions,
-        singlePrice: service.price
+        singlePrice: service.price,
+        coursePrices: service.coursePrices
       });
       setPrice(suggested === null ? "" : String(suggested));
     }

@@ -1,16 +1,20 @@
 import { DirectionLanding } from "@/components/direction/direction-landing";
 import { ReviewsBlock } from "@/components/reviews/reviews-block";
-import { lechenieGipergidroza as content } from "@/content/directions/lechenie-gipergidroza";
+import { lechenieGipergidroza } from "@/content/directions/lechenie-gipergidroza";
 import { directionMetadata } from "@/content/directions/metadata";
 import { getPublicContacts } from "@/domain/booking/public-catalog";
-import { botulinumPriceRange } from "@/domain/service/current-price-list";
+import { catalogBotulinumRange, loadPriceCatalog } from "@/domain/service/price-catalog";
 
-export const metadata = directionMetadata(content);
+export async function generateMetadata() {
+  return directionMetadata(lechenieGipergidroza(await loadPriceCatalog()));
+}
+
 export const dynamic = "force-dynamic";
 
 export default async function HyperhidrosisPage() {
-  const contacts = await getPublicContacts();
-  const { min, max } = botulinumPriceRange("hyperhidrosis");
+  const [contacts, catalog] = await Promise.all([getPublicContacts(), loadPriceCatalog()]);
+  const content = lechenieGipergidroza(catalog);
+  const { min, max } = catalogBotulinumRange(catalog, "hyperhidrosis");
   return (
     <DirectionLanding
       content={content}

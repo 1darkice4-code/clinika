@@ -5,18 +5,17 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { CLINIC_CONTACTS } from "@/config/clinic";
 import { FEATURED_REVIEW_SOURCE_URL } from "@/domain/review/featured-reviews";
-import { CURRENT_PROMO, isPromoActive, promoBookingHref, promoLastDayLabel, promoOffers } from "@/domain/promo/current-promo";
+import { promoBookingHref, promoLastDayLabel, promoOffers } from "@/domain/promo/current-promo";
 import { JsonLd } from "@/components/seo/json-ld";
 import { getPublicContacts } from "@/domain/booking/public-catalog";
 import { CLINIC_ID, clinicNode, jsonLdGraph, webPageNode, websiteNode } from "@/lib/clinic-structured-data";
+import { PER_UNIT_PRICE_SLUGS } from "@/domain/service/current-price-list";
 import {
-  botulinumPriceRange,
-  CONSULTATION_SERVICES,
-  CONTOUR_SERVICES,
-  LASER_SERVICES,
-  PER_UNIT_PRICE_SLUGS
-} from "@/domain/service/current-price-list";
-import { LASER_COMBO } from "@/domain/service/laser-combo";
+  catalogBotulinumRange,
+  loadPriceCatalog,
+  promoRunning,
+  type LaserZone
+} from "@/domain/service/price-catalog";
 import { FEATURED_SPECIALIST } from "@/domain/specialist/featured-specialist";
 import { LASER_SPECIALIST } from "@/domain/specialist/laser-specialist";
 import { SPECIALIST_PHOTO_FALLBACK } from "@/domain/specialist/photos";
@@ -87,10 +86,12 @@ const popularZones = [
   { slug: "laser-deep-bikini", label: "Глубокое бикини" },
   { slug: "laser-full-legs", label: "Ноги полностью" }
 ];
-const laserZones = popularZones.flatMap(({ slug, label }) => {
-  const zone = LASER_SERVICES.find((entry) => entry.slug === slug);
-  return zone ? [{ slug, label, price: zone.prices.one }] : [];
-});
+function popularLaserZones(zones: readonly LaserZone[]) {
+  return popularZones.flatMap(({ slug, label }) => {
+    const zone = zones.find((entry) => entry.slug === slug && entry.visible);
+    return zone ? [{ slug, label, price: zone.prices.one }] : [];
+  });
+}
 
 type Price = { priceExact: number | null; priceFrom: number | null };
 
@@ -148,16 +149,21 @@ export default async function HomePage({
   // Цена за 1 единицу препарата — не цена процедуры, поэтому для «Косметология от …»
   // её не учитываем.
   const cosmeticProcedurePrices = cosmeticServices.filter((service) => !PER_UNIT_PRICE_SLUGS.has(service.slug));
+  const catalog = await loadPriceCatalog();
+  const { promo, combo } = catalog;
+  const laserZones = popularLaserZones(catalog.laserServices);
   const laserPrice = priceFloor(
-    LASER_SERVICES.map(({ prices }) => ({ priceExact: prices.one, priceFrom: null }))
+    catalog.laserServices
+      .filter((zone) => zone.visible)
+      .map(({ prices }) => ({ priceExact: prices.one, priceFrom: null }))
   );
   const consultation =
     cosmeticServices.find((service) => service.slug === "cosmetologist-consultation") ??
     cosmeticServices.find((service) => /консультац/i.test(service.name));
   const schemaContacts = await getPublicContacts();
-  const promoActive = isPromoActive();
+  const promoActive = promoRunning(promo);
   const lipsMinPrice = Math.min(
-    ...CONTOUR_SERVICES.flatMap((item) => (/липс|lips/i.test(item.name) && item.priceExact ? [item.priceExact] : []))
+    ...catalog.contour.flatMap((item) => (/липс|lips/i.test(item.name) && item.priceExact ? [item.priceExact] : []))
   );
   const clinicStructuredData = jsonLdGraph([
     { ...clinicNode(schemaContacts), description },
@@ -178,14 +184,14 @@ export default async function HomePage({
         <JsonLd data={clinicStructuredData} />
         <ClinicHero
           address={address}
-          promo={promoActive ? { label: `−${CURRENT_PROMO.firstSessionDiscountPercent}% на первый сеанс лазера · до ${promoLastDayLabel()}`, href: "/akcii" } : null}
-          laserBookingHref={promoActive ? promoBookingHref() : "/booking?booking=laser"}
+          promo={promoActive ? { label: `−${promo.firstSessionDiscountPercent}% на первый сеанс лазера · до ${promoLastDayLabel(promo.lastDay)}`, href: "/akcii" } : null}
+          laserBookingHref={promoActive ? promoBookingHref({ code: promo.code }) : "/booking?booking=laser"}
           quickLinks={[
             { label: "Лазерная эпиляция", price: laserPrice, href: "/lazernaya-epilyatsiya" },
-            { label: "Бикини + подмышки", price: formatPrice(null, LASER_COMBO.price), href: `/services/${LASER_COMBO.slug}` },
-            { label: "Ботулинотерапия", price: `от ${formatPrice(null, botulinumPriceRange("wrinkles").min)} за ед.`, href: "/botulinoterapiya" },
+            { label: "Бикини + подмышки", price: formatPrice(null, combo.price), href: `/services/${combo.slug}` },
+            { label: "Ботулинотерапия", price: `от ${formatPrice(null, catalogBotulinumRange(catalog, "wrinkles").min)} за ед.`, href: "/botulinoterapiya" },
             { label: "Увеличение губ", price: `от ${formatPrice(null, lipsMinPrice)}`, href: "/konturnaya-plastika/guby" },
-            { label: "Приём дерматолога", price: formatPrice(null, CONSULTATION_SERVICES[0].priceExact), href: "/dermatolog-kosmetolog" }
+            { label: "Приём дерматолога", price: formatPrice(null, catalog.consultations[0]!.priceExact), href: "/dermatolog-kosmetolog" }
           ]}
         />
 
@@ -358,8 +364,8 @@ export default async function HomePage({
                     />
                   </span>
                   <span className={styles.serviceInfo}>
-                    <span className={styles.serviceName}>Акция «{CURRENT_PROMO.name}»</span>
-                    <span className={styles.servicePrice}>до {promoLastDayLabel()}</span>
+                    <span className={styles.serviceName}>Акция «{promo.name}»</span>
+                    <span className={styles.servicePrice}>до {promoLastDayLabel(promo.lastDay)}</span>
                   </span>
                   <span className={styles.serviceIcon}>
                     <Plus aria-hidden="true" size={20} />
@@ -368,7 +374,7 @@ export default async function HomePage({
                 <div className={styles.serviceBody}>
                   <p>Лазерная эпиляция со скидкой и выгодные комплексы.</p>
                   <ul className={styles.zoneList}>
-                    {promoOffers()
+                    {promoOffers(catalog)
                       .filter((offer) => offer.cta)
                       .map((offer) => (
                         <li key={offer.id}>

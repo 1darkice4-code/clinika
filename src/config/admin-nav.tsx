@@ -17,6 +17,7 @@ import {
   ShieldCheck,
   Sparkles,
   Stethoscope,
+  Tags,
   Ticket,
   Users,
   Wallet,
@@ -72,6 +73,7 @@ export const adminNavGroups: AdminNavGroup[] = [
   {
     label: "Каталог",
     items: [
+      { href: "/admin/prices", label: "Цены", icon: Tags, permission: permissions.pricesWrite },
       { href: "/admin/services", label: "Услуги", icon: Sparkles, permission: permissions.contentRead },
       { href: "/admin/specialists", label: "Специалисты", icon: Stethoscope, permission: permissions.contentRead },
       { href: "/admin/resources", label: "Аппараты", icon: Zap, permission: permissions.contentRead },

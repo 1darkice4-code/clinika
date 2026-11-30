@@ -82,12 +82,25 @@ export async function loadPackageServiceOptions() {
   const services = await prisma.service.findMany({
     where: { isActive: true, deletedAt: null, category: { isActive: true, deletedAt: null } },
     orderBy: [{ category: { sortOrder: "asc" } }, { sortOrder: "asc" }],
-    select: { id: true, name: true, slug: true, priceExact: true, priceFrom: true }
+    select: {
+      id: true,
+      name: true,
+      slug: true,
+      priceExact: true,
+      priceFrom: true,
+      coursePrice4: true,
+      coursePrice6: true,
+      coursePrice10: true
+    }
   });
   return services.map((service) => ({
     id: service.id,
     name: service.name,
     slug: service.slug,
-    price: service.priceExact ?? service.priceFrom
+    price: service.priceExact ?? service.priceFrom,
+    coursePrices:
+      service.coursePrice4 || service.coursePrice6 || service.coursePrice10
+        ? { four: service.coursePrice4, six: service.coursePrice6, ten: service.coursePrice10 }
+        : null
   }));
 }

@@ -10,7 +10,8 @@ import { assertPermission, hasPermission } from "@/domain/auth/rbac";
 import { clinicTimezone } from "@/domain/booking/admin-booking-options";
 import { loadSegment, parseSegment } from "@/domain/retention/segment";
 import { CLINIC_SITE_URL } from "@/config/clinic";
-import { CURRENT_PROMO, isPromoActive, promoLastDayLabel } from "@/domain/promo/current-promo";
+import { promoLastDayLabel } from "@/domain/promo/current-promo";
+import { loadPriceCatalog, promoRunning } from "@/domain/service/price-catalog";
 import { formatClinicDate } from "@/lib/date-time";
 import { prisma } from "@/lib/prisma";
 
@@ -25,6 +26,7 @@ export default async function BroadcastsPage({
   const params = await searchParams;
   const filters = parseSegment(params);
   const timezone = await clinicTimezone();
+  const { promo } = await loadPriceCatalog();
   const [recipients, categories, tags] = await Promise.all([
     params.go ? loadSegment(filters, 500) : Promise.resolve(null),
     prisma.serviceCategory.findMany({
@@ -153,8 +155,8 @@ export default async function BroadcastsPage({
                   : null
               }))}
               defaultText={
-                isPromoActive()
-                  ? `{имя}, здравствуйте! Это клиника «Сияние». До ${promoLastDayLabel()} — скидка ${CURRENT_PROMO.firstSessionDiscountPercent}% на первый сеанс лазерной эпиляции. Подробнее и запись: ${CLINIC_SITE_URL}/akcii`
+                promoRunning(promo)
+                  ? `{имя}, здравствуйте! Это клиника «Сияние». До ${promoLastDayLabel(promo.lastDay)} — скидка ${promo.firstSessionDiscountPercent}% на первый сеанс лазерной эпиляции. Подробнее и запись: ${CLINIC_SITE_URL}/akcii`
                   : `{имя}, здравствуйте! Это клиника «Сияние». Будем рады видеть вас снова — запись онлайн: ${CLINIC_SITE_URL}/booking`
               }
             />

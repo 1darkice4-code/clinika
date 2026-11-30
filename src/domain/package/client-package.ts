@@ -1,5 +1,4 @@
 import type { ClientPackageStatus } from "@prisma/client/index";
-import { LASER_SERVICES } from "@/domain/service/current-price-list";
 
 export type PackageState = "ACTIVE" | "USED_UP" | "EXPIRED" | "CANCELLED";
 
@@ -26,20 +25,19 @@ export function sessionValue(price: number, totalSessions: number): number {
 }
 
 /**
- * Цена курса из действующего прайса лазера (4, 6 или 10 сеансов). Для остальных
- * услуг и количеств — разовая цена × количество; администратор может изменить.
+ * Цена абонемента: для 4, 6 и 10 сеансов — цена курса из прайса (CRM «Цены»), для
+ * остальных услуг и количеств — разовая цена × количество; администратор может изменить.
  */
 export function suggestedPackagePrice(input: {
-  serviceSlug: string;
   sessions: number;
   singlePrice: number | null;
+  coursePrices?: { four: number | null; six: number | null; ten: number | null } | null;
 }): number | null {
-  const laser = LASER_SERVICES.find((zone) => zone.slug === input.serviceSlug);
-  if (laser) {
-    if (input.sessions === 4) return laser.prices.four;
-    if (input.sessions === 6) return laser.prices.six;
-    if (input.sessions === 10) return laser.prices.ten;
-    return laser.prices.one * input.sessions;
+  const course = input.coursePrices;
+  if (course) {
+    if (input.sessions === 4 && course.four) return course.four;
+    if (input.sessions === 6 && course.six) return course.six;
+    if (input.sessions === 10 && course.ten) return course.ten;
   }
   return input.singlePrice === null ? null : input.singlePrice * input.sessions;
 }

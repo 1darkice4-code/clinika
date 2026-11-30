@@ -72,7 +72,8 @@ async function seedRoles() {
     "inventory.write",
     "protocols.read",
     "protocols.write",
-    "payroll.manage"
+    "payroll.manage",
+    "prices.write"
   ];
 
   await prisma.permission.createMany({
@@ -96,7 +97,8 @@ async function seedRoles() {
             "roles.manage",
             "clients.export",
             "finance.reports",
-            "payroll.manage"
+            "payroll.manage",
+            "prices.write"
           ].includes(permission)
       )
     },

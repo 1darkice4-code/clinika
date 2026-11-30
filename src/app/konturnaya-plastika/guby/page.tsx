@@ -1,16 +1,20 @@
 import { DirectionLanding } from "@/components/direction/direction-landing";
 import { ReviewsBlock } from "@/components/reviews/reviews-block";
 import { directionMetadata } from "@/content/directions/metadata";
-import { uvelichenieGub as content } from "@/content/directions/uvelichenie-gub";
+import { uvelichenieGub } from "@/content/directions/uvelichenie-gub";
 import { getPublicContacts } from "@/domain/booking/public-catalog";
-import { CONTOUR_SERVICES } from "@/domain/service/current-price-list";
+import { loadPriceCatalog } from "@/domain/service/price-catalog";
 
-export const metadata = directionMetadata(content);
+export async function generateMetadata() {
+  return directionMetadata(uvelichenieGub(await loadPriceCatalog()));
+}
+
 export const dynamic = "force-dynamic";
 
 export default async function LipAugmentationPage() {
-  const contacts = await getPublicContacts();
-  const offers = CONTOUR_SERVICES.flatMap((item) =>
+  const [contacts, catalog] = await Promise.all([getPublicContacts(), loadPriceCatalog()]);
+  const content = uvelichenieGub(catalog);
+  const offers = catalog.contour.flatMap((item) =>
     /липс|lips/i.test(item.name) && item.priceExact ? [{ name: item.name, price: item.priceExact }] : []
   );
   return (

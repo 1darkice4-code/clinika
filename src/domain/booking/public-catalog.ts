@@ -23,7 +23,10 @@ export async function getPublicBookingCatalog() {
             priceExact: true,
             priceFrom: true,
             durationMinutes: true,
-            requiresResourceId: true
+            requiresResourceId: true,
+            coursePrice4: true,
+            coursePrice6: true,
+            coursePrice10: true
           }
         }
       }
@@ -46,15 +49,25 @@ export async function getPublicBookingCatalog() {
   ]);
 
   const services = categories.flatMap((category) =>
-    category.services.filter((service) => !PUBLIC_HIDDEN_SERVICE_SLUGS.has(service.slug)).map((service) => {
-      const laser = laserMetadata.get(service.slug);
-      return {
-        ...service,
-        name: laser?.zone ?? service.name,
-        group: laser?.group ?? category.name,
-        coursePrices: laser?.prices ?? null
-      };
-    })
+    category.services
+      .filter((service) => !PUBLIC_HIDDEN_SERVICE_SLUGS.has(service.slug))
+      .map(({ coursePrice4, coursePrice6, coursePrice10, ...service }) => {
+        // Название зоны и группа — из структуры прайса в коде, цены курсов — из CRM.
+        const laser = laserMetadata.get(service.slug);
+        return {
+          ...service,
+          name: laser?.zone ?? service.name,
+          group: laser?.group ?? category.name,
+          coursePrices: laser
+            ? {
+                one: service.priceExact ?? laser.prices.one,
+                four: coursePrice4 ?? laser.prices.four,
+                six: coursePrice6 ?? laser.prices.six,
+                ten: coursePrice10 ?? laser.prices.ten
+              }
+            : null
+        };
+      })
   );
 
   return {

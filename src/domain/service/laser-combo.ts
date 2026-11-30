@@ -29,10 +29,16 @@ export const LASER_COMBOS: readonly LaserCombo[] = [LASER_COMBO, LASER_FULL_BODY
 
 export const LASER_COMBO_SLUGS: ReadonlySet<string> = new Set(LASER_COMBOS.map((combo) => combo.slug));
 
-/** Сумма разовых сеансов зон комплекса — «старая» цена для сравнения. */
-export function comboRegularPrice(combo: LaserCombo) {
+/**
+ * Сумма разовых сеансов зон комплекса — «старая» цена для сравнения. Зоны — из прайса
+ * в базе (`loadPriceCatalog().laserServices`); по умолчанию — прайс из кода.
+ */
+export function comboRegularPrice(
+  combo: Pick<LaserCombo, "zoneSlugs">,
+  zones: readonly { slug: string; prices: { one: number } }[] = LASER_SERVICES
+) {
   return combo.zoneSlugs.reduce((sum, slug) => {
-    const zone = LASER_SERVICES.find((item) => item.slug === slug);
+    const zone = zones.find((item) => item.slug === slug);
     if (!zone) throw new Error(`Нет зоны ${slug} в прайсе`);
     return sum + zone.prices.one;
   }, 0);

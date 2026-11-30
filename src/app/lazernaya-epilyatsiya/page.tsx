@@ -14,16 +14,16 @@ import { LASER_ZONE_LINKS } from "@/content/laser-zones/pages";
 import { LaserPriceList } from "@/components/pricing/laser-price-list";
 import { PromoBanner } from "@/components/promo/promo-banner";
 import { ReviewsBlock } from "@/components/reviews/reviews-block";
-import { LASER_COMBO, comboRegularPrice } from "@/domain/service/laser-combo";
-import { LASER_SERVICES } from "@/domain/service/current-price-list";
+import { comboRegularPrice } from "@/domain/service/laser-combo";
+import { loadPriceCatalog } from "@/domain/service/price-catalog";
 import {
   aftercare,
   contraindications,
   courseInfo,
   howItWorks,
   MEDICAL_WARNING,
+  laserQuestions,
   preparation,
-  questions,
   whoFits
 } from "./content";
 import laser from "../direction.module.css";
@@ -63,7 +63,12 @@ export default async function LaserHairRemovalPage() {
     startingPrice
   } = await getPublicLaserPricing();
 
-  const schemaContacts = await getPublicContacts();
+  const [schemaContacts, catalog] = await Promise.all([getPublicContacts(), loadPriceCatalog()]);
+  const questions = laserQuestions(catalog);
+  const comboRegular = comboRegularPrice(catalog.combo, catalog.laserServices);
+  const shortestSession = Math.min(
+    ...catalog.laserServices.filter((zone) => zone.visible).map((zone) => zone.durationMinutes)
+  );
   const structuredData = buildLaserStructuredData({
     ...schemaContacts,
     path: "/lazernaya-epilyatsiya",
@@ -120,7 +125,7 @@ export default async function LaserHairRemovalPage() {
             facts={[
               { value: "6–10", label: "сеансов обычно нужно для стойкого результата" },
               { value: "до 16%", label: "выгоднее курсом, чем разовыми сеансами" },
-              { value: `от ${Math.min(...LASER_SERVICES.map((zone) => zone.durationMinutes))} мин`, label: "длится сеанс" },
+              { value: `от ${shortestSession} мин`, label: "длится сеанс" },
               { value: "Диодный", label: "лазер с охлаждением насадки" }
             ]}
           />
@@ -130,8 +135,8 @@ export default async function LaserHairRemovalPage() {
                 <h2 id="laser-combo-title">{combo.name}</h2>
                 <p>
                   Две зоны за один визит · {formatPrice(null, combo.priceExact)}
-                  {combo.priceExact !== null && combo.priceExact < comboRegularPrice(LASER_COMBO) && (
-                    <> вместо {formatPrice(null, comboRegularPrice(LASER_COMBO))}</>
+                  {combo.priceExact !== null && combo.priceExact < comboRegular && (
+                    <> вместо {formatPrice(null, comboRegular)}</>
                   )}
                 </p>
               </div>

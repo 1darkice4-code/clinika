@@ -9,12 +9,23 @@ import {
   type LaserPriceItem
 } from "./current-price-list";
 
-function laserDescription(item: LaserPriceItem) {
+/**
+ * Публикация прайса из кода. После миграции `000008_price_catalog` цены, курсы, длительности
+ * и видимость правятся в CRM («Цены»), поэтому у существующих услуг скрипт обновляет только
+ * структуру (название, категорию, порядок), а новые услуги создаёт с ценами из кода.
+ */
+
+/** Описание зоны лазера с ценами — пересобирается и при правке цен в CRM. */
+export function laserDescription(item: Pick<LaserPriceItem, "prices">) {
   const { one, four, six, ten } = item.prices;
   return `1 сеанс — ${one} ₽; 4 сеанса — ${four} ₽; 6 сеансов — ${six} ₽; 10 сеансов — ${ten} ₽.`;
 }
 
-function cosmetologyDescription(item: CosmetologyPriceItem, categoryName: string) {
+/** Описание услуги косметологии с ценой — пересобирается и при правке цены в CRM. */
+export function cosmetologyDescription(
+  item: Pick<CosmetologyPriceItem, "priceExact" | "priceFrom">,
+  categoryName: string
+) {
   if (item.priceExact === null && item.priceFrom != null) {
     return `${categoryName}. Стоимость — от ${item.priceFrom.toLocaleString("ru-RU")} ₽, зависит от дозировки; препарат и дозировку врач подбирает на приёме.`;
   }
@@ -53,17 +64,11 @@ export async function publishCurrentPriceList(prisma: PrismaClient) {
         const description = cosmetologyDescription(item, group.name);
         const service = await tx.service.upsert({
           where: { slug: item.slug },
+          // Цена, длительность, видимость и описание с ценой — из CRM, их не трогаем.
           update: {
             categoryId: category.id,
             requiresResourceId: null,
             name: item.name,
-            shortDescription: description,
-            fullDescription: `${group.description}. ${description}`,
-            priceFrom: item.priceFrom ?? null,
-            priceExact: item.priceExact,
-            durationMinutes: item.durationMinutes,
-            bufferAfterMinutes: 0,
-            isActive: true,
             isFeatured: group.slug === "cosmetology-consultations",
             sortOrder: itemIndex + 1,
             deletedAt: null
@@ -118,19 +123,13 @@ export async function publishCurrentPriceList(prisma: PrismaClient) {
       const description = laserDescription(item);
       await tx.service.upsert({
         where: { slug: item.slug },
+        // Цены, курсы, длительность, видимость и описание с ценами — из CRM, их не трогаем.
         update: {
           categoryId: laserCategory.id,
           requiresResourceId: laserResource.id,
           name: `Лазерная эпиляция — ${item.zone}`,
-          shortDescription: description,
-          fullDescription: `Лазерная эпиляция зоны «${item.zone}». ${description} Добривание при необходимости оплачивается отдельно.`,
-          priceFrom: null,
-          priceExact: item.prices.one,
-          durationMinutes: item.durationMinutes,
-          bufferAfterMinutes: 0,
           contraindications:
             "Загар, повреждения кожи, беременность и индивидуальные противопоказания.",
-          isActive: true,
           isFeatured: false,
           sortOrder: index + 1,
           deletedAt: null
@@ -143,6 +142,9 @@ export async function publishCurrentPriceList(prisma: PrismaClient) {
           shortDescription: description,
           fullDescription: `Лазерная эпиляция зоны «${item.zone}». ${description} Добривание при необходимости оплачивается отдельно.`,
           priceExact: item.prices.one,
+          coursePrice4: item.prices.four,
+          coursePrice6: item.prices.six,
+          coursePrice10: item.prices.ten,
           durationMinutes: item.durationMinutes,
           bufferAfterMinutes: 0,
           contraindications:

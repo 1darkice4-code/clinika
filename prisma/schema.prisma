@@ -440,6 +440,10 @@ model Service {
   disclaimer          String?
   /// Через сколько дней звать на следующий сеанс курса (лазер ~42, ботулотоксин ~120).
   repeatIntervalDays  Int?
+  /// Цена курса из 4, 6 и 10 сеансов (зоны лазера); пусто — курсом услуга не продаётся.
+  coursePrice4        Int?
+  coursePrice6        Int?
+  coursePrice10       Int?
   isActive            Boolean   @default(true)
   isFeatured          Boolean   @default(false)
   sortOrder           Int       @default(0)
@@ -1217,4 +1221,18 @@ model ProcedureProtocol {
   client      Client      @relation(fields: [clientId], references: [id])
 
   @@index([clientId, createdAt])
+}
+
+/// Акция на сайте. Условия правит владелец в CRM; код акции — часть рекламных ссылок.
+model SitePromo {
+  id                          String   @id @default(cuid())
+  code                        String   @unique
+  name                        String
+  /// Последний день акции включительно, «ГГГГ-ММ-ДД» по времени клиники.
+  lastDay                     String
+  firstSessionDiscountPercent Int
+  referralDiscountPercent     Int
+  isActive                    Boolean  @default(true)
+  createdAt                   DateTime @default(now())
+  updatedAt                   DateTime @updatedAt
 }

@@ -5,7 +5,8 @@ import { readCampaignQuery } from "@/domain/analytics/attribution";
 import { getPublicBookingCatalog, getPublicContacts } from "@/domain/booking/public-catalog";
 import { formatWorkingHours } from "@/lib/clinic-structured-data";
 import { buildDirectionsUrl } from "@/lib/map";
-import { CURRENT_PROMO, isPromoActive, promoOffers } from "@/domain/promo/current-promo";
+import { promoOffers } from "@/domain/promo/current-promo";
+import { loadPriceCatalog, promoRunning } from "@/domain/service/price-catalog";
 import { LASER_COMBO, LASER_COMBO_SLUGS } from "@/domain/service/laser-combo";
 import { prisma } from "@/lib/prisma";
 import { ClinicPage } from "../clinic-page";
@@ -24,7 +25,7 @@ export default async function BookingPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const [{ services, specialists, bookingDate, contacts }, query, marketingConsent, publicContacts] =
+  const [{ services, specialists, bookingDate, contacts }, query, marketingConsent, publicContacts, catalog] =
     await Promise.all([
       getPublicBookingCatalog(),
       searchParams,
@@ -33,7 +34,8 @@ export default async function BookingPage({
         orderBy: { publishedAt: "desc" },
         select: { slug: true, version: true }
       }),
-      getPublicContacts()
+      getPublicContacts(),
+      loadPriceCatalog()
     ]);
   const workingHours = formatWorkingHours(publicContacts.workingHours);
   const initialService = services.find((service) => service.slug === query.service);
@@ -43,12 +45,12 @@ export default async function BookingPage({
   const { attribution } = readCampaignQuery(query);
   const isLaserCombo = Boolean(initialService && LASER_COMBO_SLUGS.has(initialService.slug));
   // Запись по ссылке акции: помечаем комментарий и кампанию, чтобы администратор увидел акцию.
-  const promoApplied = query.promo === CURRENT_PROMO.code && isPromoActive();
+  const promoApplied = query.promo === catalog.promo.code && promoRunning(catalog.promo);
   const promoOffer = promoApplied
-    ? (promoOffers().find((offer) => offer.cta?.href.includes(`service=${initialService?.slug ?? "-"}`)) ??
-      promoOffers()[0])
+    ? (promoOffers(catalog).find((offer) => offer.cta?.href.includes(`service=${initialService?.slug ?? "-"}`)) ??
+      promoOffers(catalog)[0])
     : null;
-  const promoComment = promoOffer ? `Акция «${CURRENT_PROMO.name}»: ${promoOffer.bookingNote}.` : undefined;
+  const promoComment = promoOffer ? `Акция «${catalog.promo.name}»: ${promoOffer.bookingNote}.` : undefined;
 
   return (
     <ClinicPage phone={contacts.phone} address={contacts.address} email={contacts.email}>
@@ -84,7 +86,7 @@ export default async function BookingPage({
               startWithTime={isLaserCombo}
               attribution={{
                 ...attribution,
-                ...(promoApplied && !attribution.utmCampaign ? { utmCampaign: CURRENT_PROMO.code } : {}),
+                ...(promoApplied && !attribution.utmCampaign ? { utmCampaign: catalog.promo.code } : {}),
                 landingPage: initialService?.slug === LASER_COMBO.slug ? `/services/${LASER_COMBO.slug}` : undefined
               }}
               marketingConsent={marketingConsent}

@@ -1,16 +1,20 @@
 import { DirectionLanding } from "@/components/direction/direction-landing";
 import { ReviewsBlock } from "@/components/reviews/reviews-block";
-import { botulinoterapiya as content } from "@/content/directions/botulinoterapiya";
+import { botulinoterapiya } from "@/content/directions/botulinoterapiya";
 import { directionMetadata } from "@/content/directions/metadata";
 import { getPublicContacts } from "@/domain/booking/public-catalog";
-import { botulinumPriceRange } from "@/domain/service/current-price-list";
+import { catalogBotulinumRange, loadPriceCatalog } from "@/domain/service/price-catalog";
 
-export const metadata = directionMetadata(content);
+export async function generateMetadata() {
+  return directionMetadata(botulinoterapiya(await loadPriceCatalog()));
+}
+
 export const dynamic = "force-dynamic";
 
 export default async function BotulinumTherapyPage() {
-  const contacts = await getPublicContacts();
-  const { min } = botulinumPriceRange("wrinkles");
+  const [contacts, catalog] = await Promise.all([getPublicContacts(), loadPriceCatalog()]);
+  const content = botulinoterapiya(catalog);
+  const { min } = catalogBotulinumRange(catalog, "wrinkles");
   return (
     <DirectionLanding
       content={content}

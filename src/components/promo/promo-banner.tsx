@@ -1,27 +1,24 @@
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
-import {
-  CURRENT_PROMO,
-  isPromoActive,
-  promoBookingHref,
-  promoLastDayLabel,
-  promoOffers
-} from "@/domain/promo/current-promo";
+import { promoBookingHref, promoLastDayLabel, promoOffers } from "@/domain/promo/current-promo";
+import { loadPriceCatalog, promoRunning } from "@/domain/service/price-catalog";
 import { formatPrice } from "@/lib/utils";
 import styles from "./promo.module.css";
 
 /** Блок акции для страниц лазерной эпиляции и главной. После окончания акции не выводится. */
-export function PromoBanner({ headingLevel = 2 }: { headingLevel?: 2 | 3 }) {
-  if (!isPromoActive()) return null;
+export async function PromoBanner({ headingLevel = 2 }: { headingLevel?: 2 | 3 }) {
+  const catalog = await loadPriceCatalog();
+  const { promo } = catalog;
+  if (!promoRunning(promo)) return null;
   const Heading = headingLevel === 2 ? "h2" : "h3";
-  const offers = promoOffers().filter((offer) => offer.id !== "referral");
+  const offers = promoOffers(catalog).filter((offer) => offer.id !== "referral");
 
   return (
     <section className={styles.banner} aria-labelledby="promo-banner-title">
       <div>
-        <p className={styles.eyebrow}>Акция до {promoLastDayLabel()}</p>
+        <p className={styles.eyebrow}>Акция до {promoLastDayLabel(promo.lastDay)}</p>
         <Heading id="promo-banner-title" className={styles.title}>
-          {CURRENT_PROMO.name}
+          {promo.name}
         </Heading>
       </div>
       <div className={styles.offers}>
@@ -42,7 +39,7 @@ export function PromoBanner({ headingLevel = 2 }: { headingLevel?: 2 | 3 }) {
         ))}
       </div>
       <div className={styles.actions}>
-        <Link href={promoBookingHref()} className={styles.cta}>
+        <Link href={promoBookingHref({ code: promo.code })} className={styles.cta}>
           Записаться со скидкой <ArrowRight size={17} aria-hidden="true" />
         </Link>
         <Link href="/akcii" className={styles.link}>

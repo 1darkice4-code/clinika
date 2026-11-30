@@ -203,10 +203,15 @@ export async function createAppointment(input: CreateAppointmentInput) {
       const price = specialistService?.customPriceFrom ?? service.priceExact ?? service.priceFrom;
       // Запись по ссылке акции: скидку «первый сеанс» сразу считаем в деньгах записи.
       const isLaserZone = Boolean(resourceId) && !LASER_COMBO_SLUGS.has(service.slug);
-      const discountAmount =
+      const promo =
         input.utmCampaign && isLaserZone
+          ? await tx.sitePromo.findUnique({ where: { code: input.utmCampaign } })
+          : null;
+      const discountAmount =
+        promo && isLaserZone
           ? sitePromoDiscount({
               campaign: input.utmCampaign,
+              promo,
               price,
               isLaserZone,
               hadLaserVisit:

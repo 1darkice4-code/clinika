@@ -1,7 +1,6 @@
-import { LASER_SERVICES, LASER_SHAVING_PRICE } from "@/domain/service/current-price-list";
+import { LASER_SHAVING_PRICE } from "@/domain/service/current-price-list";
+import type { PriceCatalog } from "@/domain/service/price-catalog";
 import { formatPrice } from "@/lib/utils";
-
-const zonePrice = (slug: string) => formatPrice(null, LASER_SERVICES.find((zone) => zone.slug === slug)?.prices.one ?? 0);
 
 // Тексты страницы лазерной эпиляции. Медицинские формулировки здесь общие:
 // перед публикацией их стоит сверить со специалистом клиники.
@@ -74,7 +73,12 @@ export const contraindications = {
   note: "Это не полный список. Если сомневаетесь, можно ли вам процедуру, — позвоните, и мы подскажем."
 };
 
-export const questions = [
+/** Вопросы и ответы: цены и длительности — из прайса в CRM. */
+export function laserQuestions(catalog: Pick<PriceCatalog, "laserServices">) {
+  const zone = (slug: string) => catalog.laserServices.find((item) => item.slug === slug);
+  const zonePrice = (slug: string) => formatPrice(null, zone(slug)?.prices.one ?? 0);
+  const zoneMinutes = (slug: string) => zone(slug)?.durationMinutes ?? 0;
+  return [
   {
     question: "Можно записаться на один сеанс?",
     answer:
@@ -93,7 +97,7 @@ export const questions = [
   {
     question: "Сколько длится сеанс?",
     answer:
-      "От 15 минут для небольших зон вроде верхней губы до 45 минут для ног полностью. Точная длительность указана в форме записи для каждой зоны."
+      `От ${zoneMinutes("laser-upper-lip")} минут для небольших зон вроде верхней губы до ${zoneMinutes("laser-full-legs")} минут для ног полностью. Точная длительность указана в форме записи для каждой зоны.`
   },
   {
     question: "Когда будет виден результат?",
@@ -136,3 +140,4 @@ export const questions = [
     answer: "Выберите зону и свободное время в форме записи. Администратор свяжется с вами, чтобы подтвердить визит."
   }
 ];
+}

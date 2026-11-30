@@ -7,7 +7,7 @@ import { CLINIC_SITE_URL } from "@/config/clinic";
 import { getPublicContacts, getPublicLaserPricing } from "@/domain/booking/public-catalog";
 import { breadcrumbNode, clinicNode, CLINIC_ID, jsonLdGraph, webPageNode, websiteNode } from "@/lib/clinic-structured-data";
 import { MEDICAL_WARNING } from "@/components/direction/direction-landing";
-import { LASER_SERVICES, LASER_SHAVING_PRICE, PUBLIC_COSMETOLOGY_PRICE_GROUPS } from "@/domain/service/current-price-list";
+import { loadPriceCatalog } from "@/domain/service/price-catalog";
 import { formatPrice } from "@/lib/utils";
 import { ClinicPage } from "../clinic-page";
 import styles from "../clinic-pages.module.css";
@@ -46,10 +46,12 @@ const GROUP_LINKS: Record<string, { href: string; label: string }[]> = {
 };
 
 export default async function PricesPage() {
-  const [{ contacts: { phone, address, email }, bookableZones }, schemaContacts] = await Promise.all([
+  const [{ contacts: { phone, address, email }, bookableZones }, schemaContacts, catalog] = await Promise.all([
     getPublicLaserPricing(),
-    getPublicContacts()
+    getPublicContacts(),
+    loadPriceCatalog()
   ]);
+  const cosmetologyGroups = catalog.publicCosmetologyGroups;
   const offer = (name: string, price: number) => ({
     "@type": "Offer",
     price,
@@ -74,9 +76,9 @@ export default async function PricesPage() {
         {
           "@type": "OfferCatalog",
           name: "Лазерная эпиляция",
-          itemListElement: LASER_SERVICES.map((zone) => offer(`Лазерная эпиляция — ${zone.group.toLowerCase()}, ${zone.zone.toLowerCase()}`, zone.prices.one))
+          itemListElement: catalog.laserServices.filter((zone) => zone.visible).map((zone) => offer(`Лазерная эпиляция — ${zone.group.toLowerCase()}, ${zone.zone.toLowerCase()}`, zone.prices.one))
         },
-        ...PUBLIC_COSMETOLOGY_PRICE_GROUPS.map((group) => ({
+        ...cosmetologyGroups.map((group) => ({
           "@type": "OfferCatalog",
           name: group.name,
           itemListElement: group.items.flatMap((item) => {
@@ -114,7 +116,7 @@ export default async function PricesPage() {
                 <LaserPriceList bookableZones={bookableZones} />
               </div>
               <div className={price.notes}>
-                <p>Добривание зоны при необходимости — {formatPrice(null, LASER_SHAVING_PRICE)}.</p>
+                <p>Добривание зоны при необходимости — {formatPrice(null, catalog.shavingPrice)}.</p>
                 <Link href="/lazernaya-epilyatsiya">
                   О лазерной эпиляции в клинике <ArrowRight size={15} aria-hidden="true" />
                 </Link>
@@ -127,7 +129,7 @@ export default async function PricesPage() {
           <section id="cosmetology-prices" className={price.section} aria-labelledby="cosmetology-price-title">
             <h2 id="cosmetology-price-title" className={price.title}>Косметология</h2>
             <div className={styles.disclosureList}>
-              {PUBLIC_COSMETOLOGY_PRICE_GROUPS.map((group, index) => (
+              {cosmetologyGroups.map((group, index) => (
                 <details key={group.slug} id={group.slug} open={index === 0}>
                   <summary>{group.name}</summary>
                   <p>{group.description}</p>

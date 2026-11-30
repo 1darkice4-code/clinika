@@ -1,16 +1,20 @@
 import { DirectionLanding } from "@/components/direction/direction-landing";
 import { ReviewsBlock } from "@/components/reviews/reviews-block";
-import { konturnayaPlastika as content } from "@/content/directions/konturnaya-plastika";
+import { konturnayaPlastika } from "@/content/directions/konturnaya-plastika";
 import { directionMetadata } from "@/content/directions/metadata";
 import { getPublicContacts } from "@/domain/booking/public-catalog";
-import { CONTOUR_SERVICES } from "@/domain/service/current-price-list";
+import { loadPriceCatalog } from "@/domain/service/price-catalog";
 
-export const metadata = directionMetadata(content);
+export async function generateMetadata() {
+  return directionMetadata(konturnayaPlastika(await loadPriceCatalog()));
+}
+
 export const dynamic = "force-dynamic";
 
 export default async function ContourPlasticPage() {
-  const contacts = await getPublicContacts();
-  const offers = CONTOUR_SERVICES.flatMap((item) =>
+  const [contacts, catalog] = await Promise.all([getPublicContacts(), loadPriceCatalog()]);
+  const content = konturnayaPlastika(catalog);
+  const offers = catalog.contour.flatMap((item) =>
     item.priceExact === null ? [] : [{ name: item.name, price: item.priceExact }]
   );
   return (

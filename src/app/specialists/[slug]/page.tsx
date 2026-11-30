@@ -11,15 +11,16 @@ import { RelatedDirections } from "@/components/direction/direction-landing";
 import { ReviewCards } from "@/components/reviews/reviews-block";
 import { JsonLd } from "@/components/seo/json-ld";
 import { CLINIC_SITE_URL } from "@/config/clinic";
+import { buildLaserZonePage } from "@/content/laser-zones/build";
 import { LASER_ZONE_PAGES } from "@/content/laser-zones/pages";
 import { getPublicContacts } from "@/domain/booking/public-catalog";
 import { getPublishedReviews } from "@/domain/review/public-reviews";
+import { PUBLIC_HIDDEN_SERVICE_SLUGS } from "@/domain/service/current-price-list";
 import {
-  CONSULTATION_SERVICES,
-  CONTOUR_SERVICES,
-  PUBLIC_HIDDEN_SERVICE_SLUGS,
-  botulinumPriceRange
-} from "@/domain/service/current-price-list";
+  catalogBotulinumRange,
+  loadPriceCatalog,
+  type PriceCatalog
+} from "@/domain/service/price-catalog";
 import { breadcrumbNode, clinicNode, CLINIC_ID, jsonLdGraph, webPageNode, websiteNode } from "@/lib/clinic-structured-data";
 import { prisma } from "@/lib/prisma";
 import { MastheadFigure } from "@/components/direction/masthead-figure";
@@ -30,20 +31,24 @@ import { formatPrice } from "@/lib/utils";
 
 type ServiceRow = { name: string; price: string; href: string };
 
-function laserRows(): ServiceRow[] {
-  return LASER_ZONE_PAGES.map((page) => ({
-    name: page.content.title.replace(/ в Чите$/, ""),
-    price: page.content.priceBadge,
-    href: page.content.path
-  }));
+function laserRows(catalog: PriceCatalog): ServiceRow[] {
+  return LASER_ZONE_PAGES.map((spec) => {
+    const page = buildLaserZonePage(spec, catalog);
+    return {
+      name: page.content.title.replace(/ в Чите$/, ""),
+      price: page.content.priceBadge,
+      href: page.content.path
+    };
+  });
 }
 
-function cosmetologyRows(): ServiceRow[] {
-  const contourMin = Math.min(...CONTOUR_SERVICES.flatMap((item) => (item.priceExact ? [item.priceExact] : [])));
+function cosmetologyRows(catalog: PriceCatalog): ServiceRow[] {
+  const contourMin = Math.min(...catalog.contour.flatMap((item) => (item.priceExact ? [item.priceExact] : [])));
   const lipsMin = Math.min(
-    ...CONTOUR_SERVICES.flatMap((item) => (/липс|lips/i.test(item.name) && item.priceExact ? [item.priceExact] : []))
+    ...catalog.contour.flatMap((item) => (/липс|lips/i.test(item.name) && item.priceExact ? [item.priceExact] : []))
   );
-  const [chief] = CONSULTATION_SERVICES;
+  const [chief] = catalog.consultations;
+  const botulinumPriceRange = (kind: "wrinkles" | "hyperhidrosis") => catalogBotulinumRange(catalog, kind);
   return [
     {
       name: chief.name,
@@ -108,9 +113,10 @@ export default async function SpecialistPage({ params }: PageProps) {
   });
 
   if (!specialist) notFound();
-  const [reviews, schemaContacts] = await Promise.all([
+  const [reviews, schemaContacts, catalog] = await Promise.all([
     getPublishedReviews({ specialistSlug: specialist.slug, limit: 10 }),
-    getPublicContacts()
+    getPublicContacts(),
+    loadPriceCatalog()
   ]);
   const fullName = `${specialist.firstName} ${specialist.lastName}`.trim();
   const path = `/specialists/${specialist.slug}`;
@@ -149,9 +155,9 @@ export default async function SpecialistPage({ params }: PageProps) {
   );
   const isLaser = /лазер/i.test(`${specialist.position} ${specialist.specialization}`);
   const rows: ServiceRow[] = isLaser
-    ? laserRows()
+    ? laserRows(catalog)
     : isPhysician
-      ? cosmetologyRows()
+      ? cosmetologyRows(catalog)
       : publicServices.map((item) => ({
           name: item.service.name,
           price: formatPrice(item.service.priceFrom, item.service.priceExact),

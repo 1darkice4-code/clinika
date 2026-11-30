@@ -4,11 +4,22 @@ import { LASER_COMBOS, comboRegularPrice, type LaserCombo } from "../src/domain/
 
 const prisma = new PrismaClient();
 
+/**
+ * Комплексы из кода. После миграции `000008_price_catalog` цену, длительность и видимость
+ * комплекса правят в CRM («Цены»): у существующего комплекса скрипт их не трогает.
+ */
 async function publishCombo(combo: LaserCombo) {
-  if (combo.price >= comboRegularPrice(combo)) {
-    throw new Error(`Комплекс ${combo.slug} должен стоить меньше суммы зон.`);
-  }
   return prisma.$transaction(async (tx) => {
+    const existing = await tx.service.findUnique({ where: { slug: combo.slug } });
+    if (existing) {
+      return tx.service.update({
+        where: { id: existing.id },
+        data: { name: combo.name }
+      });
+    }
+    if (combo.price >= comboRegularPrice(combo)) {
+      throw new Error(`Комплекс ${combo.slug} должен стоить меньше суммы зон.`);
+    }
     const zones = await tx.service.findMany({
       where: {
         slug: { in: [...combo.zoneSlugs] },
@@ -47,11 +58,7 @@ async function publishCombo(combo: LaserCombo) {
       isActive: true,
       deletedAt: null
     };
-    return tx.service.upsert({
-      where: { slug: combo.slug },
-      update: data,
-      create: { ...data, slug: combo.slug, sortOrder: 100 }
-    });
+    return tx.service.create({ data: { ...data, slug: combo.slug, sortOrder: 100 } });
   });
 }
 

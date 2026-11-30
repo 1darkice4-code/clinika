@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { getPublicLaserPricing } from "@/domain/booking/public-catalog";
-import { LASER_PRICE_GROUPS } from "@/domain/service/current-price-list";
+import { loadPriceCatalog } from "@/domain/service/price-catalog";
 import { formatPrice } from "@/lib/utils";
 
 function zonesLabel(count: number) {
@@ -11,7 +11,8 @@ function zonesLabel(count: number) {
 
 type BookableZones = Awaited<ReturnType<typeof getPublicLaserPricing>>["bookableZones"];
 
-export function LaserPriceList({ bookableZones }: { bookableZones: BookableZones }) {
+export async function LaserPriceList({ bookableZones }: { bookableZones: BookableZones }) {
+  const { laserGroups } = await loadPriceCatalog();
   const available = new Map(bookableZones.map((zone) => [zone.slug, zone]));
 
   function singlePrice(slug: string, listPrice: number) {
@@ -33,7 +34,7 @@ export function LaserPriceList({ bookableZones }: { bookableZones: BookableZones
   return (
     <>
       <div className="grid gap-3 p-3 sm:hidden" data-testid="mobile-laser-price">
-        {LASER_PRICE_GROUPS.map((group, index) => (
+        {laserGroups.map((group, index) => (
           <details
             key={group.name}
             open={index === 0}
@@ -105,7 +106,7 @@ export function LaserPriceList({ bookableZones }: { bookableZones: BookableZones
             </tr>
           </thead>
           <tbody>
-            {LASER_PRICE_GROUPS.flatMap((group) => [
+            {laserGroups.flatMap((group) => [
               <tr key={`${group.name}-heading`} className="border-b border-border bg-muted/45">
                 <th colSpan={5} className="px-5 py-3 font-semibold text-foreground sm:px-6">
                   {group.name}

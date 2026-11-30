@@ -11,6 +11,7 @@ describe("role permissions", () => {
     for (const code of [
       permissions.financeReports,
       permissions.payrollManage,
+      permissions.pricesWrite,
       permissions.clientsExport,
       permissions.usersManage
     ]) {

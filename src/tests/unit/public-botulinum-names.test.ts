@@ -11,6 +11,7 @@ import {
   PUBLIC_COSMETOLOGY_PRICE_GROUPS,
   PUBLIC_HIDDEN_SERVICE_SLUGS
 } from "@/domain/service/current-price-list";
+import { CODE_PRICE_CATALOG } from "@/domain/service/price-catalog";
 
 // Торговые названия препаратов, которые применяет клиника, не должны попадать на публичные страницы.
 // Бытовое слово «ботокс» допустимо — согласовано с юристом клиники.
@@ -33,8 +34,8 @@ describe("public botulinum names", () => {
   });
 
   it("keeps brand names out of the direction page texts", () => {
-    for (const content of [botulinoterapiya, lechenieGipergidroza, konturnayaPlastika, uvelichenieGub, dermatologKosmetolog]) {
-      expect(JSON.stringify(content)).not.toMatch(BRAND_PATTERN);
+    for (const build of [botulinoterapiya, lechenieGipergidroza, konturnayaPlastika, uvelichenieGub, dermatologKosmetolog]) {
+      expect(JSON.stringify(build(CODE_PRICE_CATALOG))).not.toMatch(BRAND_PATTERN);
     }
   });
 });

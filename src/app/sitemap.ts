@@ -33,7 +33,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   return [
     page("/", 1, "weekly"),
     page("/lazernaya-epilyatsiya", 0.9, "weekly"),
-    ...LASER_ZONE_PAGES.map((zone) => page(zone.content.path, 0.8)),
+    ...LASER_ZONE_PAGES.map((zone) => page(zone.path, 0.8)),
     page("/botulinoterapiya", 0.8),
     page("/lechenie-gipergidroza", 0.8),
     page("/konturnaya-plastika", 0.8),
