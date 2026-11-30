@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { useEffect } from "react";
+import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 
 type SidePanelProps = {
@@ -23,7 +24,9 @@ export function SidePanel({ title, subtitle, onClose, children, footer }: SidePa
     return () => document.removeEventListener("keydown", onKey);
   }, [onClose]);
 
-  return (
+  // Портал в body: панель не зависит от отступов и контекста наложения страницы.
+  if (typeof document === "undefined") return null;
+  return createPortal(
     <div className="fixed inset-0 z-50">
       <button
         type="button"
@@ -55,6 +58,7 @@ export function SidePanel({ title, subtitle, onClose, children, footer }: SidePa
         <div className="flex-1 overflow-y-auto px-5 py-4">{children}</div>
         {footer && <footer className="border-t bg-card px-5 py-3">{footer}</footer>}
       </aside>
-    </div>
+    </div>,
+    document.body
   );
 }

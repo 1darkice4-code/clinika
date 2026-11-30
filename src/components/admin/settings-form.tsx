@@ -6,7 +6,7 @@ import { useState } from "react";
 import { Bot, Save, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import { Input, Select } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
 type Settings = {
@@ -36,7 +36,26 @@ type Field = {
   type?: string;
   min?: number;
   fallback?: string | number;
+  hint?: string;
+  options?: { value: string; label: string }[];
 };
+
+/** Часовые пояса России: неверное значение ломает расчёт свободного времени, поэтому только выбор. */
+const timezoneOptions = [
+  { value: "Europe/Kaliningrad", label: "Калининград (МСК−1)" },
+  { value: "Europe/Moscow", label: "Москва (МСК)" },
+  { value: "Europe/Samara", label: "Самара (МСК+1)" },
+  { value: "Asia/Yekaterinburg", label: "Екатеринбург (МСК+2)" },
+  { value: "Asia/Omsk", label: "Омск (МСК+3)" },
+  { value: "Asia/Novosibirsk", label: "Новосибирск (МСК+4)" },
+  { value: "Asia/Krasnoyarsk", label: "Красноярск (МСК+4)" },
+  { value: "Asia/Irkutsk", label: "Иркутск (МСК+5)" },
+  { value: "Asia/Chita", label: "Чита (МСК+6)" },
+  { value: "Asia/Yakutsk", label: "Якутск (МСК+6)" },
+  { value: "Asia/Vladivostok", label: "Владивосток (МСК+7)" },
+  { value: "Asia/Magadan", label: "Магадан (МСК+8)" },
+  { value: "Asia/Kamchatka", label: "Камчатка (МСК+9)" }
+];
 
 const fields: Field[] = [
   { name: "clinicName", label: "Название клиники", required: true },
@@ -45,10 +64,33 @@ const fields: Field[] = [
   { name: "address", label: "Адрес", required: true },
   { name: "phone", label: "Телефон", required: true },
   { name: "email", label: "Email", required: true, type: "email" },
-  { name: "timezone", label: "Часовой пояс", required: true, fallback: "Asia/Chita" },
+  {
+    name: "timezone",
+    label: "Часовой пояс клиники",
+    required: true,
+    fallback: "Asia/Chita",
+    options: timezoneOptions,
+    hint: "Все времена в CRM и на сайте показываются в этом поясе."
+  },
   { name: "mapEmbedUrl", label: "Ссылка на карту" },
-  { name: "bookingMinLeadMinutes", label: "Мин. минут до записи", required: true, type: "number", min: 0, fallback: 120 },
-  { name: "bookingMaxHorizonDays", label: "Горизонт записи, дней", required: true, type: "number", min: 1, fallback: 45 }
+  {
+    name: "bookingMinLeadMinutes",
+    label: "Запись с сайта не раньше чем за, мин",
+    required: true,
+    type: "number",
+    min: 0,
+    fallback: 120,
+    hint: "Например, 120 — на ближайшие два часа с сайта не записаться. В CRM ограничения нет."
+  },
+  {
+    name: "bookingMaxHorizonDays",
+    label: "Запись с сайта не дальше чем на, дней",
+    required: true,
+    type: "number",
+    min: 1,
+    fallback: 45,
+    hint: "Насколько вперёд клиент видит свободное время на сайте."
+  }
 ];
 
 function payload(form: FormData) {
@@ -122,19 +164,37 @@ export function SettingsForm({ settings }: SettingsFormProps) {
           {fields.map((field) => {
             const value = settings?.[field.name];
             return (
-              <label key={field.name} className="grid gap-1 text-sm">
+              <label key={field.name} className="grid content-start gap-1 text-sm">
                 <span className="font-medium">
                   {field.label}
                   {field.required && <span className="text-destructive"> *</span>}
                 </span>
-                <Input
-                  name={field.name}
-                  type={field.type}
-                  min={field.min}
-                  required={field.required}
-                  defaultValue={(value ?? field.fallback ?? "") as string | number}
-                  placeholder={field.label}
-                />
+                {field.options ? (
+                  <Select
+                    name={field.name}
+                    required={field.required}
+                    defaultValue={String(value ?? field.fallback ?? "")}
+                  >
+                    {!field.options.some((option) => option.value === String(value ?? field.fallback)) && (
+                      <option value={String(value ?? field.fallback ?? "")}>{String(value ?? field.fallback ?? "")}</option>
+                    )}
+                    {field.options.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </Select>
+                ) : (
+                  <Input
+                    name={field.name}
+                    type={field.type}
+                    min={field.min}
+                    required={field.required}
+                    defaultValue={(value ?? field.fallback ?? "") as string | number}
+                    placeholder={field.label}
+                  />
+                )}
+                {field.hint && <span className="text-xs text-muted-foreground">{field.hint}</span>}
               </label>
             );
           })}

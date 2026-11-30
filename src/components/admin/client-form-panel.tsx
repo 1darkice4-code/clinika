@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import type { FormEvent, ReactNode } from "react";
 import { useState } from "react";
 import { useCrmUi } from "@/components/admin/crm-ui";
+import { Field } from "@/components/admin/form-field";
 import { SidePanel } from "@/components/admin/side-panel";
 import { Button } from "@/components/ui/button";
 import { Input, Textarea } from "@/components/ui/input";
@@ -18,15 +19,6 @@ export type ClientFormValues = {
 };
 
 const empty: ClientFormValues = { firstName: "", lastName: "", phone: "", email: "", birthDate: "", internalComment: "" };
-
-function Field({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <label className="grid gap-1.5 text-sm">
-      <span className="font-medium">{label}</span>
-      {children}
-    </label>
-  );
-}
 
 /** Кнопка + панель создания (без clientId) или редактирования клиента. */
 export function ClientFormPanel({
