@@ -4,6 +4,7 @@ import { assertAppointmentTransition } from "@/domain/appointment/appointment-st
 import { getCurrentUser } from "@/domain/auth/auth.service";
 import { assertPermission } from "@/domain/auth/rbac";
 import { writeAudit } from "@/domain/audit/audit.service";
+import { autoUsePackageOnCompletion } from "@/domain/package/package.service";
 import { jsonError, jsonOk } from "@/lib/http";
 import { NotFoundError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
@@ -51,6 +52,10 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
           reason: input.reason
         }
       });
+      if (input.status === "COMPLETED") {
+        // Визит без оплаты по клиенту с единственным подходящим абонементом — списываем сеанс сразу.
+        await autoUsePackageOnCompletion(tx, id, user?.id ?? null);
+      }
       await writeAudit({
         tx,
         userId: user?.id,

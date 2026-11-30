@@ -1,9 +1,9 @@
 import { z } from "zod";
-import { Prisma } from "@prisma/client/index";
 import { permissions } from "@/config/permissions";
 import { getCurrentUser } from "@/domain/auth/auth.service";
 import { assertPermission } from "@/domain/auth/rbac";
 import { assertAppointmentReschedulable } from "@/domain/appointment/appointment-status";
+import { isOverlapViolation } from "@/domain/booking/overlap";
 import { writeAudit } from "@/domain/audit/audit.service";
 import { getAvailableSlotOrThrow } from "@/domain/schedule/schedule.service";
 import { formatDateInTimezone } from "@/lib/date-time";
@@ -15,15 +15,6 @@ const schema = z.object({
   startsAtUtc: z.string().datetime(),
   reason: z.string().max(500).optional()
 });
-
-/** Postgres exclusion-constraint violation (GiST no-overlap guard). */
-function isOverlapViolation(error: unknown): boolean {
-  return (
-    error instanceof Prisma.PrismaClientKnownRequestError &&
-    (error.code === "P2010" || error.code === "P2002") &&
-    JSON.stringify(error.meta ?? {}).includes("no_overlap")
-  );
-}
 
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
   try {
