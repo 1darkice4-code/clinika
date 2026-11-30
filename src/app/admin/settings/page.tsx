@@ -3,6 +3,8 @@ import { permissions } from "@/config/permissions";
 import { SettingsForm } from "@/components/admin/settings-form";
 import { MessengerSettings } from "@/components/admin/messenger-settings";
 import { PageHeader } from "@/components/admin/page-header";
+import { ReviewLinksForm } from "@/components/admin/review-links-form";
+import { parseReviewLinks } from "@/domain/retention/messages";
 import { Card, CardContent } from "@/components/ui/card";
 import { getCurrentUser } from "@/domain/auth/auth.service";
 import { assertPermission } from "@/domain/auth/rbac";
@@ -28,12 +30,15 @@ export default async function SettingsPage() {
       bookingMaxHorizonDays: true,
       telegramAdminChatId: true,
       telegramNotificationsEnabled: true,
-      telegramBotTokenEncrypted: true
+      telegramBotTokenEncrypted: true,
+      reviewLinksJson: true
     }
   });
+  const reviewLinks = parseReviewLinks(settings?.reviewLinksJson);
   const publicSettings = settings
-    ? (({ telegramBotTokenEncrypted, ...safe }) => ({
+    ? (({ telegramBotTokenEncrypted, reviewLinksJson, ...safe }) => ({
         ...safe,
+        reviewLinksConfigured: reviewLinksJson !== null,
         telegramBotTokenConfigured: Boolean(telegramBotTokenEncrypted)
       }))(settings)
     : null;
@@ -50,6 +55,7 @@ export default async function SettingsPage() {
         <div className="mt-6">
           <SettingsForm settings={publicSettings} />
           <MessengerSettings settings={await getBotSettings()} />
+          <ReviewLinksForm links={reviewLinks} />
         </div>
       ) : (
         <Card className="mt-6">

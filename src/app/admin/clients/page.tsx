@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Download, Users } from "lucide-react";
+import { Download, UserPlus, Users } from "lucide-react";
 import type { Prisma } from "@prisma/client/index";
 import { permissions } from "@/config/permissions";
 import { getCurrentUser } from "@/domain/auth/auth.service";
@@ -48,6 +48,7 @@ export default async function ClientsPage({
   const user = await getCurrentUser();
   assertPermission(user, permissions.clientsRead);
   const canExport = hasPermission(user, permissions.clientsExport);
+  const canCreate = hasPermission(user, permissions.clientsWrite);
 
   const { q, page: pageParam } = await searchParams;
   const query = (q ?? "").trim();
@@ -117,15 +118,26 @@ export default async function ClientsPage({
         title="Клиенты"
         description={`Всего: ${total}`}
         actions={
-          canExport && (
-            <a
-              href="/api/admin/export/clients"
-              className="inline-flex h-10 items-center gap-2 rounded-md border bg-card px-3.5 text-sm font-medium transition hover:bg-muted"
-            >
-              <Download className="h-4 w-4" />
-              Экспорт CSV
-            </a>
-          )
+          <>
+            {canCreate && (
+              <Link
+                href="/admin/clients/new"
+                className="inline-flex h-10 items-center gap-2 rounded-md bg-primary px-3.5 text-sm font-medium text-primary-foreground shadow-sm hover:brightness-95"
+              >
+                <UserPlus className="h-4 w-4" />
+                Добавить клиента
+              </Link>
+            )}
+            {canExport && (
+              <a
+                href="/api/admin/export/clients"
+                className="inline-flex h-10 items-center gap-2 rounded-md border bg-card px-3.5 text-sm font-medium transition hover:bg-muted"
+              >
+                <Download className="h-4 w-4" />
+                Экспорт CSV
+              </a>
+            )}
+          </>
         }
       />
 

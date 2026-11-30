@@ -1,17 +1,25 @@
 import type { ComponentType } from "react";
 import {
+  BadgeRussianRuble,
   BarChart3,
   Bell,
+  Boxes,
   CalendarClock,
   CalendarDays,
   ClipboardList,
+  HeartHandshake,
   LayoutDashboard,
+  ListTodo,
+  Megaphone,
   ScrollText,
+  Send,
   Settings,
   ShieldCheck,
   Sparkles,
   Stethoscope,
+  Ticket,
   Users,
+  Wallet,
   WandSparkles,
   Zap
 } from "lucide-react";
@@ -41,7 +49,24 @@ export const adminNavGroups: AdminNavGroup[] = [
       { href: "/admin/calendar", label: "Календарь", icon: CalendarDays, permission: permissions.scheduleRead },
       { href: "/admin/leads", label: "Заявки", icon: ClipboardList, permission: permissions.leadsRead },
       { href: "/admin/appointments", label: "Записи", icon: CalendarClock, permission: permissions.appointmentsRead },
-      { href: "/admin/clients", label: "Клиенты", icon: Users, permission: permissions.clientsRead }
+      { href: "/admin/clients", label: "Клиенты", icon: Users, permission: permissions.clientsRead },
+      { href: "/admin/tasks", label: "Задачи", icon: ListTodo, permission: permissions.tasksRead }
+    ]
+  },
+  {
+    label: "Клиенты и реклама",
+    items: [
+      { href: "/admin/retention", label: "Удержание", icon: HeartHandshake, permission: permissions.clientsRead },
+      { href: "/admin/marketing", label: "Маркетинг", icon: Megaphone, permission: permissions.marketingRead },
+      { href: "/admin/broadcasts", label: "Рассылки", icon: Send, permission: permissions.marketingRead }
+    ]
+  },
+  {
+    label: "Деньги",
+    items: [
+      { href: "/admin/finance", label: "Финансы", icon: Wallet, permission: permissions.financeRead },
+      { href: "/admin/packages", label: "Абонементы", icon: Ticket, permission: permissions.financeRead },
+      { href: "/admin/payroll", label: "Зарплата", icon: BadgeRussianRuble, permission: permissions.payrollManage }
     ]
   },
   {
@@ -51,6 +76,7 @@ export const adminNavGroups: AdminNavGroup[] = [
       { href: "/admin/specialists", label: "Специалисты", icon: Stethoscope, permission: permissions.contentRead },
       { href: "/admin/resources", label: "Аппараты", icon: Zap, permission: permissions.contentRead },
       { href: "/admin/schedule", label: "Расписание", icon: CalendarClock, permission: permissions.scheduleRead },
+      { href: "/admin/inventory", label: "Склад", icon: Boxes, permission: permissions.inventoryRead },
       { href: "/admin/content", label: "Контент", icon: WandSparkles, permission: permissions.contentRead }
     ]
   },

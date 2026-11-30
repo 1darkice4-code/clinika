@@ -1,12 +1,14 @@
 import Link from "next/link";
 import {
   BellRing,
+  CalendarPlus,
   CalendarClock,
   CalendarDays,
   ClipboardList,
   Inbox,
   ListChecks,
   Phone,
+  UserPlus,
   WandSparkles,
   type LucideIcon
 } from "lucide-react";
@@ -18,6 +20,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { PageHeader } from "@/components/admin/page-header";
 import { StatCard } from "@/components/admin/stat-card";
+import { BusinessWidgets } from "@/components/admin/business-widgets";
 import {
   appointmentStatusClasses,
   appointmentStatusLabels,
@@ -263,6 +266,21 @@ export default async function AdminDashboardPage() {
         description={<span className="capitalize">{formatHeaderDate(new Date(), timezone)}</span>}
         actions={
           <>
+            {hasPermission(user, permissions.appointmentsWrite) && (
+              <Link
+                className="inline-flex h-10 items-center gap-2 rounded-md bg-primary px-3.5 text-sm font-medium text-primary-foreground shadow-sm hover:brightness-95"
+                href="/admin/appointments/new"
+              >
+                <CalendarPlus className="h-4 w-4" />
+                Записать
+              </Link>
+            )}
+            {hasPermission(user, permissions.clientsWrite) && (
+              <Link className={quickActionClass} href="/admin/clients/new">
+                <UserPlus className="h-4 w-4" />
+                Клиент
+              </Link>
+            )}
             {canReadLeads && (
               <Link className={quickActionClass} href="/admin/leads">
                 <ClipboardList className="h-4 w-4" />
@@ -284,6 +302,8 @@ export default async function AdminDashboardPage() {
           </>
         }
       />
+
+      <BusinessWidgets user={user} timezone={timezone} />
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {metrics.map((metric) => (
@@ -470,7 +490,7 @@ export default async function AdminDashboardPage() {
                           <p className="font-semibold">{task.title}</p>
                           <p className="mt-1 text-xs text-muted-foreground">
                             {task.dueAt ? formatDayTime(task.dueAt, timezone) : "Без срока"} ·{" "}
-                            {task.assignedUser.name}
+                            {task.assignedUser?.name ?? "Без ответственного"}
                           </p>
                         </div>
                         <Badge className={taskStatusClasses[task.status]}>

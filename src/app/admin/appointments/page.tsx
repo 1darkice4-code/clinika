@@ -1,4 +1,4 @@
-import { CalendarClock } from "lucide-react";
+import { CalendarClock, CalendarPlus } from "lucide-react";
 import type { Prisma } from "@prisma/client/index";
 import { permissions } from "@/config/permissions";
 import { AppointmentControls } from "@/components/admin/appointment-controls";
@@ -85,7 +85,11 @@ export default async function AppointmentsPage({
       key: "number",
       header: "Номер",
       className: "font-medium tabular-nums",
-      cell: (appointment) => appointment.publicNumber
+      cell: (appointment) => (
+        <Link href={`/admin/appointments/${appointment.id}`} className="text-primary hover:underline">
+          {appointment.publicNumber}
+        </Link>
+      )
     },
     { key: "client", header: "Клиент", cell: (appointment) => appointment.client.firstName },
     { key: "service", header: "Услуга", cell: (appointment) => appointment.service.name },
@@ -140,6 +144,17 @@ export default async function AppointmentsPage({
         icon={CalendarClock}
         title="Записи"
         description="Подтверждайте визиты, отмечайте результат и переносите запись на свободный слот."
+        actions={
+          canWrite && (
+            <Link
+              href="/admin/appointments/new"
+              className="inline-flex h-11 items-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground shadow-sm hover:brightness-95"
+            >
+              <CalendarPlus className="h-4 w-4" />
+              Новая запись
+            </Link>
+          )
+        }
       />
       <div className="flex flex-wrap items-center gap-3">
         <Link

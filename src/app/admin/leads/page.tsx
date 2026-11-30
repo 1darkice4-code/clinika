@@ -1,4 +1,5 @@
-import { ClipboardList } from "lucide-react";
+import Link from "next/link";
+import { CalendarPlus, ClipboardList } from "lucide-react";
 import { permissions } from "@/config/permissions";
 import { LeadStatusControl } from "@/components/admin/lead-status-control";
 import { EmptyState } from "@/components/admin/empty-state";
@@ -33,6 +34,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
   const user = await getCurrentUser();
   assertPermission(user, permissions.leadsRead);
   const canWrite = Boolean(user?.permissions.includes(permissions.leadsWrite));
+  const canBook = Boolean(user?.permissions.includes(permissions.appointmentsWrite));
 
   const { page: pageParam } = await searchParams;
   const page = Math.max(1, Number(pageParam) || 1);
@@ -56,7 +58,9 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
       header: "Клиент",
       cell: (lead) => (
         <div>
-          <span className="font-medium">{lead.client.firstName}</span>
+          <Link href={`/admin/clients/${lead.clientId}`} className="font-medium text-primary hover:underline">
+            {lead.client.firstName}
+          </Link>
           <a className="mt-0.5 block text-muted-foreground hover:text-foreground" href={`tel:${lead.client.phone}`}>
             {lead.client.phone}
           </a>
@@ -84,7 +88,20 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
       key: "actions",
       header: "Действия",
       hidden: !canWrite,
-      cell: (lead) => <LeadStatusControl currentStatus={lead.status} leadId={lead.id} />
+      cell: (lead) => (
+        <div className="flex flex-wrap items-center gap-2">
+          <LeadStatusControl currentStatus={lead.status} leadId={lead.id} />
+          {canBook && ["NEW", "IN_PROGRESS", "NO_CONTACT", "WAITING_FOR_CLIENT"].includes(lead.status) && (
+            <Link
+              href={`/admin/appointments/new?leadId=${lead.id}`}
+              className="inline-flex h-9 items-center gap-1.5 rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground hover:brightness-95"
+            >
+              <CalendarPlus className="h-4 w-4" />
+              Записать
+            </Link>
+          )}
+        </div>
+      )
     }
   ];
 
