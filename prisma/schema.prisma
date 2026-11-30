@@ -144,6 +144,49 @@ enum NotificationMode {
   PROVIDER
 }
 
+enum PaymentMethod {
+  CASH
+  CARD
+  TRANSFER
+  ONLINE
+  CERTIFICATE
+  OTHER
+}
+
+enum PaymentKind {
+  PAYMENT
+  REFUND
+}
+
+enum ClientPackageStatus {
+  ACTIVE
+  COMPLETED
+  CANCELLED
+}
+
+enum DiscountType {
+  PERCENT
+  FIXED
+}
+
+enum ExpenseCategory {
+  RENT
+  SALARY
+  MARKETING
+  CONSUMABLES
+  EQUIPMENT
+  UTILITIES
+  TAXES
+  OTHER
+}
+
+enum StockMovementReason {
+  PURCHASE
+  PROCEDURE
+  WRITE_OFF
+  CORRECTION
+}
+
 model User {
   id               String     @id @default(cuid())
   email            String     @unique
@@ -276,13 +319,16 @@ model Client {
   marketingConsentAt     DateTime?
   firstAttributionId     String?
   assignedUserId         String?
+  referredByClientId     String?
   internalComment        String?
   createdAt              DateTime               @default(now())
   updatedAt              DateTime               @updatedAt
   deletedAt              DateTime?
 
-  firstAttribution UTMAttribution? @relation(fields: [firstAttributionId], references: [id])
-  assignedUser     User?           @relation("AssignedClients", fields: [assignedUserId], references: [id])
+  firstAttribution UTMAttribution?     @relation(fields: [firstAttributionId], references: [id])
+  assignedUser     User?               @relation("AssignedClients", fields: [assignedUserId], references: [id])
+  referredBy       Client?             @relation("ClientReferrals", fields: [referredByClientId], references: [id], onDelete: SetNull)
+  referrals        Client[]            @relation("ClientReferrals")
   tags             ClientTag[]
   notes            ClientNote[]
   tasks            Task[]
@@ -290,10 +336,14 @@ model Client {
   appointments     Appointment[]
   consents         Consent[]
   notifications    Notification[]
+  payments         Payment[]
+  packages         ClientPackage[]
+  protocols        ProcedureProtocol[]
 
   @@unique([normalizedPhone])
   @@index([email])
   @@index([assignedUserId])
+  @@index([referredByClientId])
   @@index([createdAt])
 }
 
@@ -336,7 +386,8 @@ model Task {
   clientId        String?
   leadId          String?
   appointmentId   String?
-  assignedUserId  String
+  /// Пусто — задача общая: видна всем, у кого есть tasks.write.
+  assignedUserId  String?
   createdByUserId String
   title           String
   description     String?
@@ -348,7 +399,7 @@ model Task {
   client        Client?      @relation(fields: [clientId], references: [id])
   lead          Lead?        @relation(fields: [leadId], references: [id])
   appointment   Appointment? @relation(fields: [appointmentId], references: [id])
-  assignedUser  User         @relation("AssignedTasks", fields: [assignedUserId], references: [id])
+  assignedUser  User?        @relation("AssignedTasks", fields: [assignedUserId], references: [id])
   createdByUser User         @relation("CreatedTasks", fields: [createdByUserId], references: [id])
 
   @@index([assignedUserId, status, dueAt])
@@ -387,6 +438,8 @@ model Service {
   bufferAfterMinutes  Int       @default(10)
   contraindications   String?
   disclaimer          String?
+  /// Через сколько дней звать на следующий сеанс курса (лазер ~42, ботулотоксин ~120).
+  repeatIntervalDays  Int?
   isActive            Boolean   @default(true)
   isFeatured          Boolean   @default(false)
   sortOrder           Int       @default(0)
@@ -403,6 +456,7 @@ model Service {
   appointments       Appointment[]
   reviews            Review[]
   beforeAfterCases   BeforeAfterCase[]
+  packages           ClientPackage[]
 
   @@index([categoryId, isActive])
   @@index([isFeatured, sortOrder])
@@ -410,24 +464,27 @@ model Service {
 }
 
 model Specialist {
-  id              String    @id @default(cuid())
-  userId          String?   @unique
-  firstName       String
-  lastName        String
-  slug            String    @unique
-  photoMediaId    String?
-  position        String
-  specialization  String
-  experienceYears Int
-  education       String
-  certificates    String?
-  description     String
-  isActive        Boolean   @default(true)
-  sortOrder       Int       @default(0)
-  seoMetadataId   String?   @unique
-  createdAt       DateTime  @default(now())
-  updatedAt       DateTime  @updatedAt
-  deletedAt       DateTime?
+  id                String    @id @default(cuid())
+  userId            String?   @unique
+  firstName         String
+  lastName          String
+  slug              String    @unique
+  photoMediaId      String?
+  position          String
+  specialization    String
+  experienceYears   Int
+  education         String
+  certificates      String?
+  description       String
+  /// Процент от оплаченных визитов специалиста и фиксированная часть — для расчёта зарплаты.
+  commissionPercent Int       @default(0)
+  salaryFixed       Int       @default(0)
+  isActive          Boolean   @default(true)
+  sortOrder         Int       @default(0)
+  seoMetadataId     String?   @unique
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+  deletedAt         DateTime?
 
   user               User?               @relation(fields: [userId], references: [id])
   photo              MediaFile?          @relation("SpecialistPhoto", fields: [photoMediaId], references: [id])
@@ -644,22 +701,35 @@ model Appointment {
   createdByUserId    String?
   creationMethod     AppointmentCreationMethod @default(SITE)
   idempotencyKeyHash String?                   @unique
+  /// Скидка в рублях к priceAtBooking (промокод или ручная скидка администратора).
+  discountAmount     Int                       @default(0)
+  promoCodeId        String?
+  /// Когда клиенту отправили просьбу оставить отзыв.
+  reviewRequestedAt  DateTime?
+  /// Когда клиенту напомнили о визите.
+  reminderSentAt     DateTime?
   createdAt          DateTime                  @default(now())
   updatedAt          DateTime                  @updatedAt
   cancelledAt        DateTime?
   deletedAt          DateTime?
 
-  client        Client                     @relation(fields: [clientId], references: [id])
-  service       Service                    @relation(fields: [serviceId], references: [id])
-  specialist    Specialist?                @relation(fields: [specialistId], references: [id])
-  resource      Resource?                  @relation(fields: [resourceId], references: [id])
-  lead          Lead?                      @relation(fields: [leadId], references: [id])
-  attribution   UTMAttribution?            @relation(fields: [attributionId], references: [id])
-  createdByUser User?                      @relation("CreatedAppointments", fields: [createdByUserId], references: [id])
-  statusHistory AppointmentStatusHistory[]
-  tasks         Task[]
-  notifications Notification[]
+  client         Client                     @relation(fields: [clientId], references: [id])
+  service        Service                    @relation(fields: [serviceId], references: [id])
+  specialist     Specialist?                @relation(fields: [specialistId], references: [id])
+  resource       Resource?                  @relation(fields: [resourceId], references: [id])
+  lead           Lead?                      @relation(fields: [leadId], references: [id])
+  attribution    UTMAttribution?            @relation(fields: [attributionId], references: [id])
+  createdByUser  User?                      @relation("CreatedAppointments", fields: [createdByUserId], references: [id])
+  promoCode      PromoCode?                 @relation(fields: [promoCodeId], references: [id], onDelete: SetNull)
+  statusHistory  AppointmentStatusHistory[]
+  tasks          Task[]
+  notifications  Notification[]
+  payments       Payment[]
+  packageUsage   PackageUsage?
+  protocol       ProcedureProtocol?
+  stockMovements StockMovement[]
 
+  @@index([promoCodeId])
   @@index([clientId])
   @@index([specialistId, startsAtUtc])
   @@index([resourceId, startsAtUtc])
@@ -914,35 +984,37 @@ model BeforeAfterCase {
 }
 
 model ClinicSettings {
-  id                    String           @id @default(cuid())
-  clinicName            String
-  legalName             String
-  taxId                 String?
-  address               String
-  phone                 String
-  email                 String
-  messengersJson        Json?
-  socialLinksJson       Json?
-  workingHoursJson      Json?
-  timezone              String           @default("Asia/Chita")
-  mapEmbedUrl           String?
-  notificationMode      NotificationMode @default(LOCAL)
-  telegramBotTokenEncrypted String?
-  telegramAdminChatId      String?
-  telegramNotificationsEnabled Boolean @default(false)
-  bookingMinLeadMinutes Int              @default(120)
-  bookingMaxHorizonDays Int              @default(45)
-  createdAt             DateTime         @default(now())
-  updatedAt             DateTime         @updatedAt
+  id                           String           @id @default(cuid())
+  clinicName                   String
+  legalName                    String
+  taxId                        String?
+  address                      String
+  phone                        String
+  email                        String
+  messengersJson               Json?
+  socialLinksJson              Json?
+  workingHoursJson             Json?
+  timezone                     String           @default("Asia/Chita")
+  mapEmbedUrl                  String?
+  notificationMode             NotificationMode @default(LOCAL)
+  telegramBotTokenEncrypted    String?
+  telegramAdminChatId          String?
+  telegramNotificationsEnabled Boolean          @default(false)
+  /// Ссылки, куда просить отзыв: { yandex, twoGis, prodoctorov }.
+  reviewLinksJson              Json?
+  bookingMinLeadMinutes        Int              @default(120)
+  bookingMaxHorizonDays        Int              @default(45)
+  createdAt                    DateTime         @default(now())
+  updatedAt                    DateTime         @updatedAt
 }
 
 model MessengerBot {
-  platform          String   @id
+  platform          String    @id
   username          String
   tokenEncrypted    String
   webhookSecretHash String
   connectedAt       DateTime?
-  showOnSite        Boolean  @default(false)
+  showOnSite        Boolean   @default(false)
 }
 
 model MessengerBookingSession {
@@ -976,4 +1048,173 @@ model AuditLog {
   @@index([entityType, entityId])
   @@index([action, createdAt])
   @@index([requestId])
+}
+
+/// Деньги от клиента или возврат клиенту. Сумма всегда положительная, направление
+/// задаёт kind. Отменённые платежи (voidedAt) в итогах не участвуют.
+model Payment {
+  id              String        @id @default(cuid())
+  clientId        String
+  appointmentId   String?
+  packageId       String?
+  kind            PaymentKind   @default(PAYMENT)
+  method          PaymentMethod
+  amount          Int
+  paidAt          DateTime      @default(now())
+  comment         String?
+  createdByUserId String?
+  voidedAt        DateTime?
+  voidReason      String?
+  createdAt       DateTime      @default(now())
+
+  client      Client         @relation(fields: [clientId], references: [id])
+  appointment Appointment?   @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
+  package     ClientPackage? @relation(fields: [packageId], references: [id], onDelete: SetNull)
+
+  @@index([paidAt])
+  @@index([clientId, paidAt])
+  @@index([appointmentId])
+  @@index([packageId])
+}
+
+/// Абонемент (курс) клиента на N сеансов одной услуги. Остаток = totalSessions − usages.
+model ClientPackage {
+  id              String              @id @default(cuid())
+  clientId        String
+  serviceId       String
+  title           String
+  totalSessions   Int
+  price           Int
+  purchasedAt     DateTime            @default(now())
+  expiresAt       DateTime?
+  status          ClientPackageStatus @default(ACTIVE)
+  comment         String?
+  createdByUserId String?
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+
+  client   Client         @relation(fields: [clientId], references: [id])
+  service  Service        @relation(fields: [serviceId], references: [id])
+  usages   PackageUsage[]
+  payments Payment[]
+
+  @@index([clientId, status])
+  @@index([serviceId])
+}
+
+/// Списание одного сеанса абонемента за конкретный визит.
+model PackageUsage {
+  id              String   @id @default(cuid())
+  packageId       String
+  appointmentId   String   @unique
+  createdByUserId String?
+  createdAt       DateTime @default(now())
+
+  package     ClientPackage @relation(fields: [packageId], references: [id], onDelete: Cascade)
+  appointment Appointment   @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+
+  @@index([packageId])
+}
+
+model PromoCode {
+  id             String       @id @default(cuid())
+  code           String       @unique
+  description    String?
+  discountType   DiscountType
+  discountValue  Int
+  validFrom      DateTime?
+  validTo        DateTime?
+  maxUses        Int?
+  onlyNewClients Boolean      @default(false)
+  isActive       Boolean      @default(true)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  appointments Appointment[]
+}
+
+/// Рекламный канал. sourceKeys — значения источника (utm_source, хост реферера или
+/// ключ, выбранный администратором), по которым заявки и записи относятся к каналу.
+model MarketingChannel {
+  id         String   @id @default(cuid())
+  name       String
+  sourceKeys String[] @default([])
+  isActive   Boolean  @default(true)
+  sortOrder  Int      @default(0)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  expenses Expense[]
+}
+
+model Expense {
+  id              String          @id @default(cuid())
+  category        ExpenseCategory
+  amount          Int
+  spentAt         DateTime
+  description     String?
+  channelId       String?
+  createdByUserId String?
+  createdAt       DateTime        @default(now())
+
+  channel MarketingChannel? @relation(fields: [channelId], references: [id], onDelete: SetNull)
+
+  @@index([spentAt])
+  @@index([category, spentAt])
+  @@index([channelId, spentAt])
+}
+
+model InventoryItem {
+  id        String   @id @default(cuid())
+  name      String
+  unit      String
+  sku       String?
+  minStock  Int      @default(0)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  movements StockMovement[]
+}
+
+/// Движение склада: delta > 0 — приход, delta < 0 — расход/списание.
+model StockMovement {
+  id              String              @id @default(cuid())
+  itemId          String
+  delta           Int
+  reason          StockMovementReason
+  unitCost        Int?
+  expiresAt       DateTime?
+  appointmentId   String?
+  comment         String?
+  createdByUserId String?
+  createdAt       DateTime            @default(now())
+
+  item        InventoryItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  appointment Appointment?  @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
+
+  @@index([itemId, createdAt])
+  @@index([appointmentId])
+}
+
+/// Протокол процедуры: технические параметры работы и наблюдения специалиста.
+/// Доступ только по protocols.read / protocols.write.
+model ProcedureProtocol {
+  id              String   @id @default(cuid())
+  appointmentId   String   @unique
+  clientId        String
+  phototype       Int?
+  zones           String?
+  parametersJson  Json?
+  skinReaction    String?
+  notes           String?
+  createdByUserId String?
+  updatedByUserId String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  appointment Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  client      Client      @relation(fields: [clientId], references: [id])
+
+  @@index([clientId, createdAt])
 }

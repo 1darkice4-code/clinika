@@ -17,7 +17,18 @@ export const permissions = {
   usersManage: "users.manage",
   rolesManage: "roles.manage",
   auditRead: "audit.read",
-  settingsWrite: "settings.write"
+  settingsWrite: "settings.write",
+  financeRead: "finance.read",
+  financeWrite: "finance.write",
+  marketingRead: "marketing.read",
+  marketingWrite: "marketing.write",
+  tasksRead: "tasks.read",
+  tasksWrite: "tasks.write",
+  inventoryRead: "inventory.read",
+  inventoryWrite: "inventory.write",
+  protocolsRead: "protocols.read",
+  protocolsWrite: "protocols.write",
+  payrollManage: "payroll.manage"
 } as const;
 
 export type PermissionCode = (typeof permissions)[keyof typeof permissions];
@@ -41,12 +52,25 @@ export const roleDefaults: Record<string, PermissionCode[]> = {
     permissions.notificationsWrite,
     permissions.analyticsRead,
     permissions.auditRead,
-    permissions.settingsWrite
+    permissions.settingsWrite,
+    permissions.financeRead,
+    permissions.financeWrite,
+    permissions.marketingRead,
+    permissions.marketingWrite,
+    permissions.tasksRead,
+    permissions.tasksWrite,
+    permissions.inventoryRead,
+    permissions.inventoryWrite
   ],
   SPECIALIST: [
     permissions.dashboardRead,
     permissions.clientsRead,
     permissions.appointmentsRead,
-    permissions.scheduleRead
+    permissions.scheduleRead,
+    permissions.tasksRead,
+    permissions.tasksWrite,
+    permissions.inventoryRead,
+    permissions.protocolsRead,
+    permissions.protocolsWrite
   ]
 };

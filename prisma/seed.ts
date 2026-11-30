@@ -60,7 +60,18 @@ async function seedRoles() {
     "users.manage",
     "roles.manage",
     "audit.read",
-    "settings.write"
+    "settings.write",
+    "finance.read",
+    "finance.write",
+    "marketing.read",
+    "marketing.write",
+    "tasks.read",
+    "tasks.write",
+    "inventory.read",
+    "inventory.write",
+    "protocols.read",
+    "protocols.write",
+    "payroll.manage"
   ];
 
   await prisma.permission.createMany({
@@ -78,13 +89,30 @@ async function seedRoles() {
       code: "ADMIN",
       name: "Администратор клиники",
       permissions: permissions.filter(
-        (permission) => !["users.manage", "roles.manage"].includes(permission)
+        (permission) =>
+          ![
+            "users.manage",
+            "roles.manage",
+            "payroll.manage",
+            "protocols.read",
+            "protocols.write"
+          ].includes(permission)
       )
     },
     {
       code: "SPECIALIST",
       name: "Специалист",
-      permissions: ["dashboard.read", "appointments.read", "schedule.read", "clients.read"]
+      permissions: [
+        "dashboard.read",
+        "appointments.read",
+        "schedule.read",
+        "clients.read",
+        "tasks.read",
+        "tasks.write",
+        "inventory.read",
+        "protocols.read",
+        "protocols.write"
+      ]
     }
   ];
 
