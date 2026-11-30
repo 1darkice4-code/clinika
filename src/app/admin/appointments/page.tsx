@@ -1,7 +1,7 @@
 import { CalendarClock } from "lucide-react";
 import type { Prisma } from "@prisma/client/index";
 import { permissions } from "@/config/permissions";
-import { AppointmentControls } from "@/components/admin/appointment-controls";
+import { OpenAppointmentButton } from "@/components/admin/open-appointment-button";
 import { EmptyState } from "@/components/admin/empty-state";
 import { PageHeader } from "@/components/admin/page-header";
 import { DataTable, type Column } from "@/components/admin/data-table";
@@ -43,7 +43,7 @@ export default async function AppointmentsPage({
       : {})
   };
 
-  const [appointments, total, settings, resourcesWithOperators, served] = await Promise.all([
+  const [appointments, total, settings, served] = await Promise.all([
     prisma.appointment.findMany({
       where,
       orderBy: { startsAtUtc: "desc" },
@@ -53,15 +53,6 @@ export default async function AppointmentsPage({
     }),
     prisma.appointment.count({ where }),
     prisma.clinicSettings.findFirst({ select: { timezone: true } }),
-    prisma.resource.findMany({
-      where: { deletedAt: null },
-      include: {
-        operators: {
-          where: { isActive: true, specialist: { isActive: true, deletedAt: null } },
-          include: { specialist: { select: { id: true, firstName: true, lastName: true } } }
-        }
-      }
-    }),
     pilot
       ? prisma.appointment.count({ where: { ...where, status: { in: ["ARRIVED", "COMPLETED"] } } })
       : null
@@ -69,25 +60,25 @@ export default async function AppointmentsPage({
 
   const timezone = settings?.timezone ?? "Asia/Chita";
 
-  // Кандидаты в операторы по каждому аппарату — для выпадашки назначения в записи.
-  const operatorsByResource = new Map(
-    resourcesWithOperators.map((resource) => [
-      resource.id,
-      resource.operators.map((operator) => ({
-        id: operator.specialistId,
-        label: `${operator.specialist.firstName} ${operator.specialist.lastName}`
-      }))
-    ])
-  );
-
   const columns: Column<AppointmentRow>[] = [
     {
       key: "number",
       header: "Номер",
-      className: "font-medium tabular-nums",
+      className: "whitespace-nowrap font-medium tabular-nums",
       cell: (appointment) => appointment.publicNumber
     },
-    { key: "client", header: "Клиент", cell: (appointment) => appointment.client.firstName },
+    {
+      key: "client",
+      header: "Клиент",
+      cell: (appointment) => (
+        <span>
+          <span className="block font-medium">
+            {`${appointment.client.firstName} ${appointment.client.lastName ?? ""}`.trim()}
+          </span>
+          <span className="block whitespace-nowrap text-xs text-muted-foreground">{appointment.client.phone}</span>
+        </span>
+      )
+    },
     { key: "service", header: "Услуга", cell: (appointment) => appointment.service.name },
     {
       key: "source",
@@ -117,19 +108,15 @@ export default async function AppointmentsPage({
     },
     {
       key: "actions",
-      header: "Действия",
-      hidden: !canWrite,
+      header: "",
+      className: "text-right",
       cell: (appointment) => (
-        <AppointmentControls
+        <OpenAppointmentButton
           appointmentId={appointment.id}
-          currentStatus={appointment.status}
-          startsAtUtc={appointment.startsAtUtc.toISOString()}
-          timezone={appointment.clinicTimezone}
-          operatorOptions={
-            appointment.resourceId ? operatorsByResource.get(appointment.resourceId) ?? [] : undefined
-          }
-          currentOperatorId={appointment.specialistId}
-        />
+          className="rounded-md border bg-card px-3 py-1.5 text-sm font-medium hover:bg-muted"
+        >
+          {canWrite ? "Открыть" : "Подробнее"}
+        </OpenAppointmentButton>
       )
     }
   ];
@@ -139,7 +126,7 @@ export default async function AppointmentsPage({
       <PageHeader
         icon={CalendarClock}
         title="Записи"
-        description="Подтверждайте визиты, отмечайте результат и переносите запись на свободный слот."
+        description="Откройте запись, чтобы подтвердить визит, отметить результат, перенести или отменить."
       />
       <div className="flex flex-wrap items-center gap-3">
         <Link
@@ -162,7 +149,7 @@ export default async function AppointmentsPage({
             columns={columns}
             rows={appointments}
             getRowKey={(appointment) => appointment.id}
-            minWidth={1040}
+            minWidth={900}
           />
           <Pagination
             page={page}

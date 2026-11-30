@@ -1,10 +1,10 @@
 import { z } from "zod";
-import { Prisma } from "@prisma/client/index";
 import { permissions } from "@/config/permissions";
 import { getCurrentUser } from "@/domain/auth/auth.service";
 import { assertPermission } from "@/domain/auth/rbac";
 import { assertAppointmentReschedulable } from "@/domain/appointment/appointment-status";
 import { writeAudit } from "@/domain/audit/audit.service";
+import { getAdminSlotSettings, isOverlapViolation } from "@/domain/booking/admin-booking.service";
 import { getAvailableSlotOrThrow } from "@/domain/schedule/schedule.service";
 import { formatDateInTimezone } from "@/lib/date-time";
 import { ConflictError, NotFoundError } from "@/lib/errors";
@@ -15,15 +15,6 @@ const schema = z.object({
   startsAtUtc: z.string().datetime(),
   reason: z.string().max(500).optional()
 });
-
-/** Postgres exclusion-constraint violation (GiST no-overlap guard). */
-function isOverlapViolation(error: unknown): boolean {
-  return (
-    error instanceof Prisma.PrismaClientKnownRequestError &&
-    (error.code === "P2010" || error.code === "P2002") &&
-    JSON.stringify(error.meta ?? {}).includes("no_overlap")
-  );
-}
 
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
   try {
@@ -40,8 +31,8 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
       assertAppointmentReschedulable(appointment.status);
 
       const startsAtUtc = new Date(input.startsAtUtc);
-      const settings = await tx.clinicSettings.findFirst();
-      if (!settings) throw new NotFoundError("Настройки клиники не найдены");
+      // Перенос делает сотрудник: публичное «не раньше чем за N часов» не действует.
+      const settings = await getAdminSlotSettings(tx);
       // Ключ лока — дата в часовом поясе клиники (согласовано с зоной расчёта слотов).
       const lockDate = formatDateInTimezone(startsAtUtc, settings.timezone);
       // Владелец очереди: аппарат (лазер, единая очередь) или конкретный специалист.
@@ -56,7 +47,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
           startsAtUtc: input.startsAtUtc,
           excludeAppointmentId: id
         },
-        { tx }
+        { tx, settings }
       );
 
       // Лазер-запись с назначенным оператором: очередь аппарата проверена по ресурсу,

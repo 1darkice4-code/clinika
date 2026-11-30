@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Menu, Sparkles, X } from "lucide-react";
+import { Menu, Plus, Sparkles, X } from "lucide-react";
+import { useAppointmentUi } from "@/components/admin/appointment-ui";
 import { LogoutButton } from "@/components/auth/logout-button";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { adminNavGroups, isActiveNavHref, type AdminNavGroup } from "@/config/admin-nav";
@@ -120,6 +121,7 @@ export function AdminNav({
 }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const { canWrite, openNew } = useAppointmentUi();
 
   const visibleGroups = adminNavGroups
     .map((group) => ({
@@ -143,6 +145,18 @@ export function AdminNav({
         <div className="border-y py-3">
           <UserBlock userName={userName} roles={roles} />
         </div>
+        {canWrite && (
+          <div className="px-3 pt-3">
+            <button
+              type="button"
+              onClick={() => openNew()}
+              className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-md bg-primary text-sm font-medium text-primary-foreground shadow-sm transition hover:brightness-95"
+            >
+              <Plus className="h-4 w-4" />
+              Новая запись
+            </button>
+          </div>
+        )}
         <div className="scrollbar-hidden flex-1 overflow-y-auto">
           <NavGroups groups={visibleGroups} pathname={pathname} />
         </div>
