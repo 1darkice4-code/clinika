@@ -1,8 +1,8 @@
-import { nanoid } from "nanoid";
 import { Prisma } from "@prisma/client/index";
 import { inferSource } from "@/domain/analytics/attribution";
 import type { CreateAppointmentInput, CreateLeadInput } from "@/domain/booking/booking.schemas";
 import { hashIdempotencyKey } from "@/domain/booking/idempotency";
+import { publicNumber } from "@/domain/booking/overlap";
 import { upsertClient } from "@/domain/client/client.service";
 import { recordConsent } from "@/domain/legal/consent.service";
 import { createLocalNotification } from "@/domain/notification/notification.service";
@@ -13,10 +13,6 @@ import { formatDateInTimezone, nextDateInTimezone } from "@/lib/date-time";
 import { ConflictError, NotFoundError, ValidationError } from "@/lib/errors";
 import { log } from "@/lib/logger";
 import { prisma } from "@/lib/prisma";
-
-function publicNumber(prefix: "L" | "A") {
-  return `${prefix}-${nanoid(8).toUpperCase()}`;
-}
 
 async function createAttribution(
   tx: Prisma.TransactionClient,

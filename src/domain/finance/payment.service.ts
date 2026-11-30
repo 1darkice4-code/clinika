@@ -1,0 +1,96 @@
+import type { Prisma } from "@prisma/client/index";
+import { z } from "zod";
+import { writeAudit } from "@/domain/audit/audit.service";
+import { PAYMENT_METHODS } from "@/domain/finance/money";
+import { localDateTimeToUtc } from "@/lib/date-time";
+import { ConflictError, NotFoundError, ValidationError } from "@/lib/errors";
+
+export const paymentSchema = z.object({
+  clientId: z.string().min(1),
+  appointmentId: z.string().min(1).nullable().optional(),
+  packageId: z.string().min(1).nullable().optional(),
+  kind: z.enum(["PAYMENT", "REFUND"]).default("PAYMENT"),
+  method: z.enum(PAYMENT_METHODS),
+  amount: z.number().int().positive("Сумма должна быть больше нуля").max(10_000_000),
+  /** Дата операции «ГГГГ-ММ-ДД» по времени клиники; пусто — сейчас. */
+  paidOn: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .optional()
+    .or(z.literal("")),
+  comment: z.string().trim().max(500).optional().or(z.literal(""))
+});
+
+export type PaymentInput = z.infer<typeof paymentSchema>;
+type Db = Prisma.TransactionClient;
+
+export async function recordPayment(tx: Db, input: PaymentInput, userId: string, timezone: string) {
+  const client = await tx.client.findFirst({ where: { id: input.clientId, deletedAt: null } });
+  if (!client) throw new NotFoundError("Клиент не найден");
+  if (input.appointmentId) {
+    const appointment = await tx.appointment.findFirst({
+      where: { id: input.appointmentId, deletedAt: null }
+    });
+    if (!appointment) throw new NotFoundError("Запись не найдена");
+    if (appointment.clientId !== client.id)
+      throw new ConflictError("Запись принадлежит другому клиенту");
+  }
+  if (input.packageId) {
+    const clientPackage = await tx.clientPackage.findUnique({ where: { id: input.packageId } });
+    if (!clientPackage) throw new NotFoundError("Абонемент не найден");
+    if (clientPackage.clientId !== client.id)
+      throw new ConflictError("Абонемент принадлежит другому клиенту");
+  }
+  const today = new Date();
+  const paidAt = input.paidOn ? localDateTimeToUtc(input.paidOn, "12:00", timezone) : today;
+  if (paidAt.getTime() > today.getTime() + 24 * 60 * 60 * 1000) {
+    throw new ValidationError("Дата оплаты не может быть в будущем");
+  }
+
+  const payment = await tx.payment.create({
+    data: {
+      clientId: client.id,
+      appointmentId: input.appointmentId ?? null,
+      packageId: input.packageId ?? null,
+      kind: input.kind,
+      method: input.method,
+      amount: input.amount,
+      paidAt,
+      comment: input.comment || null,
+      createdByUserId: userId
+    }
+  });
+  await writeAudit({
+    tx,
+    userId,
+    action: input.kind === "REFUND" ? "payment.refund" : "payment.create",
+    entityType: "Payment",
+    entityId: payment.id,
+    description: `${input.kind === "REFUND" ? "Возврат" : "Оплата"} ${input.amount} ₽`,
+    afterJson: {
+      amount: input.amount,
+      method: input.method,
+      appointmentId: input.appointmentId ?? null
+    }
+  });
+  return payment;
+}
+
+export async function voidPayment(tx: Db, id: string, reason: string, userId: string) {
+  const payment = await tx.payment.findUnique({ where: { id } });
+  if (!payment) throw new NotFoundError("Платёж не найден");
+  if (payment.voidedAt) throw new ConflictError("Платёж уже отменён");
+  const updated = await tx.payment.update({
+    where: { id },
+    data: { voidedAt: new Date(), voidReason: reason }
+  });
+  await writeAudit({
+    tx,
+    userId,
+    action: "payment.void",
+    entityType: "Payment",
+    entityId: id,
+    description: `Платёж ${payment.amount} ₽ отменён: ${reason}`
+  });
+  return updated;
+}
