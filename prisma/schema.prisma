@@ -1181,8 +1181,13 @@ model Expense {
   createdByUserId String?
   createdAt       DateTime        @default(now())
 
+  /// Выплата зарплаты из раздела «Зарплата»: специалист и месяц «ГГГГ-ММ» — не больше одной.
+  payrollSpecialistId String?
+  payrollMonth        String?
+
   channel MarketingChannel? @relation(fields: [channelId], references: [id], onDelete: SetNull)
 
+  @@unique([payrollSpecialistId, payrollMonth])
   @@index([spentAt])
   @@index([category, spentAt])
   @@index([channelId, spentAt])

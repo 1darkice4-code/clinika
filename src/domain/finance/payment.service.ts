@@ -94,3 +94,34 @@ export async function voidPayment(tx: Db, id: string, reason: string, userId: st
   });
   return updated;
 }
+
+/**
+ * Зачесть аванс (оплату клиента без записи и абонемента) в визит того же клиента.
+ * Сумма платежа не делится: если аванс больше долга по визиту, по визиту будет переплата.
+ */
+export async function allocateAdvance(tx: Db, paymentId: string, appointmentId: string, userId: string) {
+  const payment = await tx.payment.findUnique({ where: { id: paymentId } });
+  if (!payment) throw new NotFoundError("Платёж не найден");
+  if (payment.voidedAt) throw new ConflictError("Платёж отменён");
+  if (payment.kind !== "PAYMENT" || payment.appointmentId || payment.packageId) {
+    throw new ConflictError("Это не аванс: платёж уже относится к записи или абонементу");
+  }
+  const appointment = await tx.appointment.findFirst({
+    where: { id: appointmentId, deletedAt: null },
+    select: { id: true, clientId: true, publicNumber: true }
+  });
+  if (!appointment) throw new NotFoundError("Запись не найдена");
+  if (appointment.clientId !== payment.clientId) {
+    throw new ConflictError("Аванс другого клиента нельзя зачесть в эту запись");
+  }
+  const updated = await tx.payment.update({ where: { id: paymentId }, data: { appointmentId } });
+  await writeAudit({
+    tx,
+    userId,
+    action: "payment.allocate",
+    entityType: "Payment",
+    entityId: paymentId,
+    description: `Аванс ${payment.amount} ₽ зачтён в запись ${appointment.publicNumber}`
+  });
+  return updated;
+}

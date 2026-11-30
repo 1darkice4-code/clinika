@@ -94,7 +94,7 @@ export default async function AppointmentDetailPage({
     notFound();
   }
 
-  const [settings, clientPackages, inventoryItems] = await Promise.all([
+  const [settings, clientPackages, inventoryItems, advances] = await Promise.all([
     prisma.clinicSettings.findFirst({ select: { timezone: true, reviewLinksJson: true } }),
     prisma.clientPackage.findMany({
       where: { clientId: appointment.clientId, serviceId: appointment.serviceId, status: "ACTIVE" },
@@ -106,6 +106,19 @@ export default async function AppointmentDetailPage({
           where: { isActive: true },
           orderBy: { name: "asc" },
           select: { id: true, name: true, unit: true }
+        })
+      : Promise.resolve([]),
+    // Авансы клиента: оплаты без записи и абонемента, которые можно зачесть в этот визит.
+    canWriteFinance
+      ? prisma.payment.findMany({
+          where: {
+            clientId: appointment.clientId,
+            appointmentId: null,
+            packageId: null,
+            kind: "PAYMENT",
+            voidedAt: null
+          },
+          orderBy: { paidAt: "asc" }
         })
       : Promise.resolve([])
   ]);
@@ -412,6 +425,26 @@ export default async function AppointmentDetailPage({
                 </ul>
               )}
 
+              {canWriteFinance && !appointment.packageUsage && advances.length > 0 && (
+                <div className="grid gap-2 rounded-md border border-primary/30 bg-primary/5 p-3 text-sm">
+                  <p className="font-medium">Аванс клиента</p>
+                  {advances.map((advance) => (
+                    <div key={advance.id} className="flex flex-wrap items-center justify-between gap-2">
+                      <span>
+                        {formatRub(advance.amount)} · {paymentMethodLabels[advance.method]} ·{" "}
+                        {formatClinicDate(advance.paidAt, timezone)}
+                      </span>
+                      <ActionButton
+                        url={`/api/admin/payments/${advance.id}/allocate`}
+                        method="POST"
+                        body={{ appointmentId: appointment.id }}
+                      >
+                        Зачесть в эту запись
+                      </ActionButton>
+                    </div>
+                  ))}
+                </div>
+              )}
               {canWriteFinance && !appointment.packageUsage && (
                 <PaymentForm
                   clientId={appointment.clientId}

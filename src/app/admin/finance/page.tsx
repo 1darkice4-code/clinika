@@ -2,6 +2,7 @@ import Link from "next/link";
 import {
   AlertTriangle,
   Banknote,
+  Download,
   PiggyBank,
   Receipt,
   TrendingDown,
@@ -27,8 +28,14 @@ import {
 } from "@/domain/crm/finance-labels";
 import { loadDebts } from "@/domain/finance/debts";
 import { averageCheck, formatRub, profitAndLoss, totalsByMethod } from "@/domain/finance/money";
-import { dayRange, monthKeyOf, monthRange, parseMonthKey } from "@/domain/finance/period";
-import { formatClinicDate, formatClinicDateTime, formatDateInTimezone } from "@/lib/date-time";
+import { dayRange, monthKeyOf, monthLabel, monthRange, parseMonthKey, shiftMonth } from "@/domain/finance/period";
+import { ACCOUNTANT_EXPORTS, accountantExportLabels } from "@/domain/finance/accountant-export";
+import {
+  addDaysToDateKey,
+  formatClinicDate,
+  formatClinicDateTime,
+  formatDateInTimezone
+} from "@/lib/date-time";
 import { prisma } from "@/lib/prisma";
 
 export default async function FinancePage({
@@ -292,6 +299,29 @@ export default async function FinancePage({
               <li className="text-muted-foreground">Платежей в этом месяце нет.</li>
             )}
           </ul>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Выгрузки для бухгалтера</CardTitle>
+        </CardHeader>
+        <CardContent className="grid gap-2 text-sm">
+          <p className="text-muted-foreground">
+            CSV за {monthLabel(month)} — открывается в Excel. Другой месяц — переключателем вверху.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {ACCOUNTANT_EXPORTS.map((type) => (
+              <a
+                key={type}
+                href={`/api/admin/export/finance?type=${type}&from=${month}-01&to=${addDaysToDateKey(`${shiftMonth(month, 1)}-01`, -1)}`}
+                className="inline-flex h-10 items-center gap-2 rounded-md border bg-card px-3.5 font-medium hover:bg-muted"
+              >
+                <Download className="h-4 w-4" />
+                {accountantExportLabels[type]}
+              </a>
+            ))}
+          </div>
         </CardContent>
       </Card>
     </div>

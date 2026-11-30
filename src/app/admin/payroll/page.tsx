@@ -4,13 +4,14 @@ import { DataTable, type Column } from "@/components/admin/data-table";
 import { MonthSwitcher } from "@/components/admin/month-switcher";
 import { PageHeader } from "@/components/admin/page-header";
 import { PayrollForm } from "@/components/admin/payroll-form";
+import { PayrollPayout } from "@/components/admin/payroll-payout";
 import { getCurrentUser } from "@/domain/auth/auth.service";
 import { assertPermission } from "@/domain/auth/rbac";
 import { clinicTimezone } from "@/domain/booking/admin-booking-options";
 import { formatRub } from "@/domain/finance/money";
-import { monthKeyOf, monthRange, parseMonthKey } from "@/domain/finance/period";
-import { payrollLine, visitValue } from "@/domain/payroll/payroll";
-import { prisma } from "@/lib/prisma";
+import { monthKeyOf, parseMonthKey } from "@/domain/finance/period";
+import { loadPayroll } from "@/domain/payroll/payroll.service";
+import { formatClinicDate } from "@/lib/date-time";
 
 export default async function PayrollPage({
   searchParams
@@ -21,49 +22,8 @@ export default async function PayrollPage({
   assertPermission(user, permissions.payrollManage);
   const timezone = await clinicTimezone();
   const month = parseMonthKey((await searchParams).month, monthKeyOf(new Date(), timezone));
-  const { startUtc, endUtc } = monthRange(month, timezone);
 
-  const [specialists, visits] = await Promise.all([
-    prisma.specialist.findMany({ where: { deletedAt: null }, orderBy: { sortOrder: "asc" } }),
-    prisma.appointment.findMany({
-      where: {
-        deletedAt: null,
-        status: "COMPLETED",
-        specialistId: { not: null },
-        startsAtUtc: { gte: startUtc, lt: endUtc }
-      },
-      select: {
-        specialistId: true,
-        priceAtBooking: true,
-        discountAmount: true,
-        packageUsage: { select: { package: { select: { price: true, totalSessions: true } } } }
-      }
-    })
-  ]);
-
-  const rows = specialists.map((specialist) => {
-    const own = visits.filter((visit) => visit.specialistId === specialist.id);
-    const revenue = own.reduce(
-      (sum, visit) =>
-        sum +
-        visitValue({
-          priceAtBooking: visit.priceAtBooking,
-          discountAmount: visit.discountAmount,
-          package: visit.packageUsage?.package ?? null
-        }),
-      0
-    );
-    return {
-      specialist,
-      visits: own.length,
-      revenue,
-      ...payrollLine({
-        commissionPercent: specialist.commissionPercent,
-        salaryFixed: specialist.salaryFixed,
-        revenue
-      })
-    };
-  });
+  const rows = await loadPayroll(month, timezone);
   type Row = (typeof rows)[number];
   const total = rows.reduce((sum, row) => sum + row.total, 0);
 
@@ -110,6 +70,18 @@ export default async function PayrollPage({
       cell: ({ total }) => formatRub(total)
     },
     {
+      key: "payout",
+      header: "Выплата",
+      cell: ({ specialist, total, payout }) => (
+        <PayrollPayout
+          specialistId={specialist.id}
+          month={month}
+          total={total}
+          paid={payout ? { amount: payout.amount, on: formatClinicDate(payout.spentAt, timezone) } : null}
+        />
+      )
+    },
+    {
       key: "terms",
       header: "Условия",
       cell: ({ specialist }) => (
@@ -134,7 +106,7 @@ export default async function PayrollPage({
         columns={columns}
         rows={rows}
         getRowKey={({ specialist }) => specialist.id}
-        minWidth={1000}
+        minWidth={1180}
       />
       <p className="text-sm text-muted-foreground">
         Итого к выплате за месяц:{" "}
