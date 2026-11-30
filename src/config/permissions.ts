@@ -61,7 +61,10 @@ export const roleDefaults: Record<string, PermissionCode[]> = {
     permissions.tasksRead,
     permissions.tasksWrite,
     permissions.inventoryRead,
-    permissions.inventoryWrite
+    permissions.inventoryWrite,
+    // Специалисты в CRM не входят — протокол процедуры заполняет администратор.
+    permissions.protocolsRead,
+    permissions.protocolsWrite
   ],
   SPECIALIST: [
     permissions.dashboardRead,

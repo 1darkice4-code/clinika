@@ -14,10 +14,21 @@ import {
 import { formatDateInTimezone } from "@/lib/date-time";
 import { prisma } from "@/lib/prisma";
 
+const DATE_KEY = /^\d{4}-\d{2}-\d{2}$/;
+const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+
 export default async function NewAppointmentPage({
   searchParams
 }: {
-  searchParams: Promise<{ clientId?: string; leadId?: string; serviceId?: string }>;
+  searchParams: Promise<{
+    clientId?: string;
+    leadId?: string;
+    serviceId?: string;
+    /** Из календаря: выбранные день, время и специалист. */
+    date?: string;
+    time?: string;
+    specialistId?: string;
+  }>;
 }) {
   const user = await getCurrentUser();
   assertPermission(user, permissions.appointmentsWrite);
@@ -35,6 +46,13 @@ export default async function NewAppointmentPage({
   const client = clientId
     ? await prisma.client.findFirst({ where: { id: clientId, deletedAt: null } })
     : null;
+  const today = formatDateInTimezone(new Date(), timezone);
+  const initialDate =
+    typeof query.date === "string" && DATE_KEY.test(query.date) && query.date >= today
+      ? query.date
+      : undefined;
+  const initialTime =
+    typeof query.time === "string" && TIME.test(query.time) ? query.time : undefined;
 
   return (
     <div className="space-y-6">
@@ -58,7 +76,12 @@ export default async function NewAppointmentPage({
           <AdminBookingForm
             services={services}
             channels={channels}
-            today={formatDateInTimezone(new Date(), timezone)}
+            today={today}
+            initialDate={initialDate}
+            initialTime={initialDate ? initialTime : undefined}
+            initialSpecialistId={
+              typeof query.specialistId === "string" ? query.specialistId : undefined
+            }
             initialClient={
               client
                 ? {

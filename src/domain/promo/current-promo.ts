@@ -17,8 +17,34 @@ export const CURRENT_PROMO = {
 /** Чита — UTC+9 круглый год. */
 const CHITA_OFFSET = "+09:00";
 
-export function isPromoActive(now: Date = new Date()) {
-  return now.getTime() <= new Date(`${CURRENT_PROMO.lastDay}T23:59:59${CHITA_OFFSET}`).getTime();
+export function isPromoActive(now: Date = new Date(), lastDay: string = CURRENT_PROMO.lastDay) {
+  return now.getTime() <= new Date(`${lastDay}T23:59:59${CHITA_OFFSET}`).getTime();
+}
+
+export type SitePromoTerms = {
+  code: string;
+  lastDay: string;
+  firstSessionDiscountPercent: number;
+};
+
+/**
+ * Скидка «первый сеанс» для записи с сайта по ссылке акции (utm_campaign = код акции).
+ * Действует, пока идёт акция, на зону лазера (у комплексов своя цена) и только для
+ * клиента, который ещё не был на лазерной эпиляции в клинике. Возвращает рубли.
+ */
+export function sitePromoDiscount(input: {
+  campaign: string | null | undefined;
+  price: number | null;
+  isLaserZone: boolean;
+  hadLaserVisit: boolean;
+  now?: Date;
+  promo?: SitePromoTerms;
+}): number {
+  const promo = input.promo ?? CURRENT_PROMO;
+  if (!input.campaign || input.campaign !== promo.code) return 0;
+  if (!isPromoActive(input.now ?? new Date(), promo.lastDay)) return 0;
+  if (!input.isLaserZone || input.hadLaserVisit || !input.price || input.price <= 0) return 0;
+  return Math.round((input.price * promo.firstSessionDiscountPercent) / 100);
 }
 
 export function promoLastDayLabel() {

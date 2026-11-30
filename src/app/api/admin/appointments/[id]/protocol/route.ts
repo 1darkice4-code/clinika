@@ -1,12 +1,16 @@
 import { permissions } from "@/config/permissions";
 import { writeAudit } from "@/domain/audit/audit.service";
+import { canAccessSpecialistScopedResource } from "@/domain/auth/rbac";
 import { protocolSchema } from "@/domain/inventory/inventory.schemas";
 import { requireUser } from "@/lib/admin-route";
 import { ForbiddenError, NotFoundError } from "@/lib/errors";
 import { jsonError, jsonOk } from "@/lib/http";
 import { prisma } from "@/lib/prisma";
 
-/** Протокол процедуры: специалист заполняет только по своим визитам, владелец — по любым. */
+/**
+ * Протокол процедуры: владелец и администратор (ведут все записи) — по любому визиту,
+ * специалист — только по своим.
+ */
 export async function PUT(request: Request, context: { params: Promise<{ id: string }> }) {
   try {
     const user = await requireUser(permissions.protocolsWrite);
@@ -15,8 +19,7 @@ export async function PUT(request: Request, context: { params: Promise<{ id: str
     await prisma.$transaction(async (tx) => {
       const appointment = await tx.appointment.findFirst({ where: { id, deletedAt: null } });
       if (!appointment) throw new NotFoundError("Запись не найдена");
-      const isOwner = user.roles.includes("OWNER");
-      if (!isOwner && appointment.specialistId !== user.specialistId) {
+      if (!canAccessSpecialistScopedResource(user, appointment.specialistId ?? "")) {
         throw new ForbiddenError("Протокол заполняет специалист, который провёл процедуру");
       }
       const data = {

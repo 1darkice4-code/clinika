@@ -198,6 +198,11 @@ export default async function CalendarPage({
   ]);
 
   const showSpecialistInEvent = !selectedSpecialistId && !selectedResourceId;
+  const canOpenAppointment = hasPermission(user, permissions.appointmentsRead);
+  const canBook = hasPermission(user, permissions.appointmentsWrite);
+  const newEventHref = canBook
+    ? `/admin/appointments/new${selectedSpecialistId ? `?specialistId=${selectedSpecialistId}` : ""}`
+    : undefined;
 
   const events: CalendarEvent[] = [];
   for (const appointment of appointments) {
@@ -218,7 +223,7 @@ export default async function CalendarPage({
       statusLabel: appointmentStatusLabels[appointment.status],
       statusClass: appointmentStatusClasses[appointment.status],
       kind: "appointment",
-      href: hasPermission(user, permissions.appointmentsWrite) ? "/admin/appointments" : undefined
+      href: canOpenAppointment ? `/admin/appointments/${appointment.id}` : undefined
     });
   }
 
@@ -360,11 +365,17 @@ export default async function CalendarPage({
         {events.length === 0 && (
           <Card className="mb-3 p-4 text-sm text-muted-foreground">На эту неделю записей нет.</Card>
         )}
+        {newEventHref && (
+          <p className="mb-3 text-sm text-muted-foreground">
+            Нажмите на свободное время, чтобы записать клиента.
+          </p>
+        )}
         <WeekCalendar
           days={days}
           events={events}
           dayStartMinutes={dayStartMinutes}
           dayEndMinutes={dayEndMinutes}
+          newEventHref={newEventHref}
         />
       </div>
     </div>

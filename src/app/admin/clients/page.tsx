@@ -4,14 +4,18 @@ import type { Prisma } from "@prisma/client/index";
 import { permissions } from "@/config/permissions";
 import { getCurrentUser } from "@/domain/auth/auth.service";
 import { assertPermission, hasPermission } from "@/domain/auth/rbac";
-import { normalizePhone } from "@/domain/client/phone";
+import { loadActiveChannels } from "@/domain/booking/admin-booking-options";
+import { clientTextSearch } from "@/domain/crm/list-filters";
+import { loadDebts } from "@/domain/finance/debts";
+import { matchChannel } from "@/domain/marketing/channels";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/admin/empty-state";
+import { ListFilters, type FilterField } from "@/components/admin/list-filters";
 import { PageHeader } from "@/components/admin/page-header";
 import { DataTable, type Column } from "@/components/admin/data-table";
 import { Pagination } from "@/components/admin/pagination";
-import { SearchForm } from "@/components/admin/search-form";
 import { prisma } from "@/lib/prisma";
+import { firstParam, pageParam, type SearchParamValue } from "@/lib/search-params";
 
 const PAGE_SIZE = 50;
 
@@ -19,41 +23,88 @@ type ClientRow = Prisma.ClientGetPayload<{
   include: { tags: { include: { tag: true } }; _count: { select: { leads: true; appointments: true } } };
 }>;
 
-function buildWhere(query: string): Prisma.ClientWhereInput {
-  const base: Prisma.ClientWhereInput = { deletedAt: null };
-  if (!query) return base;
+/** Клиенты, чей первый источник относится к каналу (по тем же правилам, что отчёт маркетинга). */
+async function clientIdsFromChannel(channelId: string): Promise<string[]> {
+  const [channels, clients] = await Promise.all([
+    prisma.marketingChannel.findMany({ select: { id: true, name: true, sourceKeys: true } }),
+    prisma.client.findMany({
+      where: { deletedAt: null },
+      select: { id: true, firstAttribution: { select: { source: true } } }
+    })
+  ]);
+  return clients
+    .filter((client) => matchChannel(client.firstAttribution?.source, channels)?.id === channelId)
+    .map((client) => client.id);
+}
 
-  const or: Prisma.ClientWhereInput[] = [
-    { firstName: { contains: query, mode: "insensitive" } },
-    { lastName: { contains: query, mode: "insensitive" } },
-    { email: { contains: query, mode: "insensitive" } }
-  ];
+async function clientIdsWithDebt(): Promise<string[]> {
+  const debts = await loadDebts(3650);
+  return [...new Set(debts.map((item) => item.appointment.client.id))];
+}
 
-  // If the query looks like a phone, match against the normalized form too.
-  try {
-    or.push({ normalizedPhone: { contains: normalizePhone(query) } });
-  } catch {
-    const digits = query.replace(/\D/g, "");
-    if (digits.length >= 3) or.push({ normalizedPhone: { contains: digits } });
-  }
-
-  return { ...base, OR: or };
+function intersect(sets: string[][]): string[] {
+  const [first, ...rest] = sets;
+  return (first ?? []).filter((id) => rest.every((set) => set.includes(id)));
 }
 
 export default async function ClientsPage({
   searchParams
 }: {
-  searchParams: Promise<{ q?: string; page?: string }>;
+  searchParams: Promise<Record<string, SearchParamValue>>;
 }) {
   const user = await getCurrentUser();
   assertPermission(user, permissions.clientsRead);
   const canExport = hasPermission(user, permissions.clientsExport);
   const canCreate = hasPermission(user, permissions.clientsWrite);
 
-  const { q, page: pageParam } = await searchParams;
-  const query = (q ?? "").trim();
-  const page = Math.max(1, Number(pageParam) || 1);
-  const where = buildWhere(query);
+  const params = await searchParams;
+  const query = firstParam(params.q);
+  const tagId = firstParam(params.tag);
+  const channelId = firstParam(params.channel);
+  const withDebt = firstParam(params.debt) === "1";
+  const page = pageParam(params.page);
+  const filtersActive = Boolean(query || tagId || channelId || withDebt);
+
+  const idSets = await Promise.all([
+    channelId ? clientIdsFromChannel(channelId) : null,
+    withDebt ? clientIdsWithDebt() : null
+  ]);
+  const restrictedIds = idSets.filter((set): set is string[] => set !== null);
+  const where: Prisma.ClientWhereInput = {
+    deletedAt: null,
+    ...(clientTextSearch(query) ?? {}),
+    ...(tagId ? { tags: { some: { tagId } } } : {}),
+    ...(restrictedIds.length > 0 ? { id: { in: intersect(restrictedIds) } } : {})
+  };
+
+  const [tags, channels] = await Promise.all([
+    prisma.tag.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true } }),
+    loadActiveChannels()
+  ]);
+  const filterFields: FilterField[] = [
+    {
+      type: "search",
+      name: "q",
+      label: "Поиск",
+      value: query,
+      placeholder: "Имя, телефон или email"
+    },
+    {
+      type: "select",
+      name: "tag",
+      label: "Тег",
+      value: tagId,
+      options: tags.map((tag) => ({ value: tag.id, label: tag.name }))
+    },
+    {
+      type: "select",
+      name: "channel",
+      label: "Откуда пришёл",
+      value: channelId,
+      options: channels.map((channel) => ({ value: channel.id, label: channel.name }))
+    },
+    { type: "checkbox", name: "debt", label: "Есть долг", checked: withDebt }
+  ];
 
   const [clients, total] = await Promise.all([
     prisma.client.findMany({
@@ -141,13 +192,15 @@ export default async function ClientsPage({
         }
       />
 
-      <SearchForm action="/admin/clients" defaultValue={query} placeholder="Имя, телефон или email" />
+      <ListFilters action="/admin/clients" fields={filterFields} active={filtersActive} />
 
       {clients.length === 0 ? (
         <EmptyState
           icon={Users}
-          title={query ? "Ничего не найдено" : "Клиентов пока нет"}
-          description={query ? "Измените запрос поиска." : "Они появятся после первой заявки или записи."}
+          title={filtersActive ? "Ничего не найдено" : "Клиентов пока нет"}
+          description={
+            filtersActive ? "Измените фильтры." : "Они появятся после первой заявки или записи."
+          }
         />
       ) : (
         <>
@@ -157,7 +210,7 @@ export default async function ClientsPage({
             pageSize={PAGE_SIZE}
             total={total}
             basePath="/admin/clients"
-            params={{ q: query }}
+            params={{ q: query, tag: tagId, channel: channelId, debt: withDebt ? "1" : undefined }}
           />
         </>
       )}

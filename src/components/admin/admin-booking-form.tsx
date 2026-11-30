@@ -20,6 +20,9 @@ export function AdminBookingForm({
   today,
   initialClient,
   initialServiceId,
+  initialDate,
+  initialTime,
+  initialSpecialistId,
   leadId
 }: {
   services: BookingServiceOption[];
@@ -27,22 +30,31 @@ export function AdminBookingForm({
   today: string;
   initialClient?: PickedClient | null;
   initialServiceId?: string;
+  /** Из календаря: день и время, на которые нажали, и выбранный там специалист. */
+  initialDate?: string;
+  initialTime?: string;
+  initialSpecialistId?: string;
   leadId?: string;
 }) {
   const router = useRouter();
   const [client, setClient] = useState<PickedClient | null>(initialClient ?? null);
   const [creatingClient, setCreatingClient] = useState(false);
   const [serviceId, setServiceId] = useState(initialServiceId ?? "");
-  const [specialistId, setSpecialistId] = useState("");
-  const [date, setDate] = useState(today);
+  const [chosenSpecialistId, setSpecialistId] = useState(initialSpecialistId ?? "");
+  const [date, setDate] = useState(initialDate ?? today);
   const [slots, setSlots] = useState<Slot[] | null>(null);
   const [slotError, setSlotError] = useState<string | null>(null);
   const [time, setTime] = useState("");
   const [offGrid, setOffGrid] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const preferredTime = initialTime ?? "";
 
   const service = services.find((item) => item.id === serviceId) ?? null;
+  // Специалист из календаря подходит, только если он оказывает выбранную услугу.
+  const specialistId = service?.performers.some((performer) => performer.id === chosenSpecialistId)
+    ? chosenSpecialistId
+    : "";
   const groups = useMemo(() => {
     const map = new Map<string, BookingServiceOption[]>();
     for (const item of services) map.set(item.category, [...(map.get(item.category) ?? []), item]);
@@ -50,6 +62,9 @@ export function AdminBookingForm({
   }, [services]);
   const needsSpecialist = Boolean(service && !service.usesResource);
   const ready = Boolean(service && date && (!needsSpecialist || specialistId));
+  const preferredAvailable = Boolean(
+    preferredTime && slots?.some((slot) => slot.available && slot.time === preferredTime)
+  );
 
   useEffect(() => {
     setTime("");
@@ -60,13 +75,17 @@ export function AdminBookingForm({
     const params = new URLSearchParams({ serviceId: service.id, date });
     if (needsSpecialist) params.set("specialistId", specialistId);
     apiGet<{ slots: Slot[] }>(`/api/admin/slots?${params}`, controller.signal)
-      .then((data) => setSlots(data.slots))
+      .then((data) => {
+        setSlots(data.slots);
+        const wanted = data.slots.find((slot) => slot.available && slot.time === preferredTime);
+        if (wanted) setTime(wanted.time);
+      })
       .catch((err) => {
         if (!controller.signal.aborted)
           setSlotError(errorMessage(err, "Не удалось загрузить окна"));
       });
     return () => controller.abort();
-  }, [ready, service, date, specialistId, needsSpecialist]);
+  }, [ready, service, date, specialistId, needsSpecialist, preferredTime]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -155,10 +174,7 @@ export function AdminBookingForm({
           <Field label="Услуга *">
             <Select
               value={serviceId}
-              onChange={(event) => {
-                setServiceId(event.target.value);
-                setSpecialistId("");
-              }}
+              onChange={(event) => setServiceId(event.target.value)}
               required
             >
               <option value="">Выберите услугу</option>
@@ -225,6 +241,12 @@ export function AdminBookingForm({
                 В этот день по расписанию окон нет — можно указать своё время.
               </p>
             )}
+            {ready && slots && preferredTime && !preferredAvailable && !time && !offGrid && (
+              <p className="text-sm text-muted-foreground">
+                В {preferredTime} свободного окна нет. Выберите другое окно или отметьте «Указать своё
+                время» — время из календаря подставится.
+              </p>
+            )}
             {slots && slots.length > 0 && !offGrid && (
               <div className="flex flex-wrap gap-2">
                 {slots.map((slot) => (
@@ -255,7 +277,15 @@ export function AdminBookingForm({
               />
               Указать своё время (вне сетки, с проверкой пересечений)
             </label>
-            {offGrid && <Input name="customTime" type="time" required className="w-40" />}
+            {offGrid && (
+              <Input
+                name="customTime"
+                type="time"
+                required
+                className="w-40"
+                defaultValue={preferredTime || undefined}
+              />
+            )}
           </div>
         </div>
       </section>

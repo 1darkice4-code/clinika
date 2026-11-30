@@ -96,9 +96,7 @@ async function seedRoles() {
             "roles.manage",
             "clients.export",
             "finance.reports",
-            "payroll.manage",
-            "protocols.read",
-            "protocols.write"
+            "payroll.manage"
           ].includes(permission)
       )
     },

@@ -3,6 +3,15 @@ import type { Prisma } from "@prisma/client/index";
 import { permissions } from "@/config/permissions";
 import { AppointmentControls } from "@/components/admin/appointment-controls";
 import { EmptyState } from "@/components/admin/empty-state";
+import { ListFilters, type FilterField } from "@/components/admin/list-filters";
+import { clinicTimezone } from "@/domain/booking/admin-booking-options";
+import {
+  APPOINTMENT_STATUS_FILTERS,
+  appointmentFilterWhere,
+  appointmentStatusFilterKeys,
+  type AppointmentFilters
+} from "@/domain/crm/list-filters";
+import { dateKeyParam, firstParam, oneOf, pageParam, type SearchParamValue } from "@/lib/search-params";
 import { PageHeader } from "@/components/admin/page-header";
 import { DataTable, type Column } from "@/components/admin/data-table";
 import { Pagination } from "@/components/admin/pagination";
@@ -25,25 +34,38 @@ type AppointmentRow = Prisma.AppointmentGetPayload<{
 export default async function AppointmentsPage({
   searchParams
 }: {
-  searchParams: Promise<{ page?: string; campaign?: string }>;
+  searchParams: Promise<Record<string, SearchParamValue>>;
 }) {
   const user = await getCurrentUser();
   assertPermission(user, permissions.appointmentsRead);
   const canWrite = Boolean(user?.permissions.includes(permissions.appointmentsWrite));
+  const specialistScoped =
+    Boolean(user?.roles.includes("SPECIALIST")) &&
+    !user?.permissions.includes(permissions.appointmentsWrite);
 
-  const { page: pageParam, campaign } = await searchParams;
+  const params = await searchParams;
+  const campaign = firstParam(params.campaign);
   const pilot = campaign === LASER_COMBO.campaign;
-  const page = Math.max(1, Number(pageParam) || 1);
+  const page = pageParam(params.page);
+  const filters: AppointmentFilters = {
+    q: firstParam(params.q),
+    status: oneOf(params.status, appointmentStatusFilterKeys),
+    from: dateKeyParam(params.from),
+    to: dateKeyParam(params.to),
+    specialistId: specialistScoped ? "" : firstParam(params.specialistId),
+    serviceId: firstParam(params.serviceId)
+  };
+  const filtersActive = Object.values(filters).some(Boolean);
+  const timezone = await clinicTimezone();
 
   const where: Prisma.AppointmentWhereInput = {
     deletedAt: null,
+    ...appointmentFilterWhere(filters, timezone),
     ...(pilot ? { service: { slug: LASER_COMBO.slug }, attribution: { utmCampaign: campaign } } : {}),
-    ...(user?.roles.includes("SPECIALIST") && !user.permissions.includes(permissions.appointmentsWrite)
-      ? { specialistId: user.specialistId ?? "__none__" }
-      : {})
+    ...(specialistScoped ? { specialistId: user?.specialistId ?? "__none__" } : {})
   };
 
-  const [appointments, total, settings, resourcesWithOperators, served] = await Promise.all([
+  const [appointments, total, specialists, services, resourcesWithOperators, served] = await Promise.all([
     prisma.appointment.findMany({
       where,
       orderBy: { startsAtUtc: "desc" },
@@ -52,7 +74,18 @@ export default async function AppointmentsPage({
       include: { client: true, service: true, specialist: true, resource: true }
     }),
     prisma.appointment.count({ where }),
-    prisma.clinicSettings.findFirst({ select: { timezone: true } }),
+    specialistScoped
+      ? Promise.resolve([])
+      : prisma.specialist.findMany({
+          where: { deletedAt: null },
+          orderBy: [{ sortOrder: "asc" }, { lastName: "asc" }],
+          select: { id: true, firstName: true, lastName: true }
+        }),
+    prisma.service.findMany({
+      where: { deletedAt: null, appointments: { some: {} } },
+      orderBy: [{ category: { sortOrder: "asc" } }, { sortOrder: "asc" }],
+      select: { id: true, name: true }
+    }),
     prisma.resource.findMany({
       where: { deletedAt: null },
       include: {
@@ -67,7 +100,48 @@ export default async function AppointmentsPage({
       : null
   ]);
 
-  const timezone = settings?.timezone ?? "Asia/Chita";
+  const filterFields: FilterField[] = [
+    {
+      type: "search",
+      name: "q",
+      label: "Клиент или номер",
+      value: filters.q,
+      placeholder: "Имя, телефон, A-…"
+    },
+    {
+      type: "select",
+      name: "status",
+      label: "Статус",
+      value: filters.status,
+      options: appointmentStatusFilterKeys.map((key) => ({
+        value: key,
+        label: APPOINTMENT_STATUS_FILTERS[key].label
+      }))
+    },
+    { type: "date", name: "from", label: "С", value: filters.from },
+    { type: "date", name: "to", label: "По", value: filters.to },
+    ...(specialistScoped
+      ? []
+      : [
+          {
+            type: "select" as const,
+            name: "specialistId",
+            label: "Исполнитель",
+            value: filters.specialistId,
+            options: specialists.map((item) => ({
+              value: item.id,
+              label: `${item.firstName} ${item.lastName}`
+            }))
+          }
+        ]),
+    {
+      type: "select",
+      name: "serviceId",
+      label: "Услуга",
+      value: filters.serviceId,
+      options: services.map((item) => ({ value: item.id, label: item.name }))
+    }
+  ];
 
   // Кандидаты в операторы по каждому аппарату — для выпадашки назначения в записи.
   const operatorsByResource = new Map(
@@ -168,9 +242,19 @@ export default async function AppointmentsPage({
             Записей по кампании — {total}. Пришли на визит — {served}.
           </p>
         )}
+        {filtersActive && !pilot && (
+          <p className="text-sm text-muted-foreground">Найдено записей: {total}</p>
+        )}
       </div>
+      <ListFilters action="/admin/appointments" fields={filterFields} active={filtersActive} />
       {appointments.length === 0 ? (
-        <EmptyState icon={CalendarClock} title="Записей пока нет" description="Подтверждённые визиты появятся здесь." />
+        <EmptyState
+          icon={CalendarClock}
+          title={filtersActive ? "Ничего не найдено" : "Записей пока нет"}
+          description={
+            filtersActive ? "Измените фильтры." : "Подтверждённые визиты появятся здесь."
+          }
+        />
       ) : (
         <>
           <DataTable
@@ -184,7 +268,7 @@ export default async function AppointmentsPage({
             pageSize={PAGE_SIZE}
             total={total}
             basePath="/admin/appointments"
-            params={pilot ? { campaign } : undefined}
+            params={{ ...(pilot ? { campaign } : {}), ...filters }}
           />
         </>
       )}

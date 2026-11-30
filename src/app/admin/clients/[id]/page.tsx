@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, CalendarPlus } from "lucide-react";
+import { ArrowLeft, CalendarPlus, MessageSquarePlus } from "lucide-react";
 import { permissions } from "@/config/permissions";
 import { ClientForm } from "@/components/admin/client-form";
 import { ClientNotes } from "@/components/admin/client-notes";
@@ -146,6 +146,15 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ i
               >
                 <CalendarPlus className="h-4 w-4" />
                 Записать
+              </Link>
+            )}
+            {hasPermission(user, permissions.leadsWrite) && (
+              <Link
+                href={`/admin/leads/new?clientId=${client.id}`}
+                className="inline-flex h-9 items-center gap-1.5 rounded-md border bg-card px-3 text-sm font-medium hover:bg-muted"
+              >
+                <MessageSquarePlus className="h-4 w-4" />
+                Обращение
               </Link>
             )}
           </>

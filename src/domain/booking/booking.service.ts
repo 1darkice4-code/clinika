@@ -2,8 +2,11 @@ import { Prisma } from "@prisma/client/index";
 import { inferSource } from "@/domain/analytics/attribution";
 import type { CreateAppointmentInput, CreateLeadInput } from "@/domain/booking/booking.schemas";
 import { hashIdempotencyKey } from "@/domain/booking/idempotency";
+import { pickSoleOperator } from "@/domain/booking/laser-operator";
 import { publicNumber } from "@/domain/booking/overlap";
 import { upsertClient } from "@/domain/client/client.service";
+import { sitePromoDiscount } from "@/domain/promo/current-promo";
+import { LASER_COMBO_SLUGS } from "@/domain/service/laser-combo";
 import { recordConsent } from "@/domain/legal/consent.service";
 import { createLocalNotification } from "@/domain/notification/notification.service";
 import { deliverAppointmentTelegramNotification } from "@/domain/notification/telegram.service";
@@ -197,18 +200,43 @@ export async function createAppointment(input: CreateAppointmentInput) {
 
       await recordRequiredConsents(tx, client.id, input, "PUBLIC_BOOKING");
 
+      const price = specialistService?.customPriceFrom ?? service.priceExact ?? service.priceFrom;
+      // Запись по ссылке акции: скидку «первый сеанс» сразу считаем в деньгах записи.
+      const isLaserZone = Boolean(resourceId) && !LASER_COMBO_SLUGS.has(service.slug);
+      const discountAmount =
+        input.utmCampaign && isLaserZone
+          ? sitePromoDiscount({
+              campaign: input.utmCampaign,
+              price,
+              isLaserZone,
+              hadLaserVisit:
+                (await tx.appointment.count({
+                  where: {
+                    clientId: client.id,
+                    deletedAt: null,
+                    resourceId: { not: null },
+                    status: { in: ["ARRIVED", "COMPLETED"] }
+                  }
+                })) > 0
+            })
+          : 0;
+      // Лазер: если аппаратом работает один свободный оператор, он сразу попадает в запись.
+      const specialistId = resourceId
+        ? await pickSoleOperator(tx, resourceId, slot.startsAtUtc, slot.endsAtUtc)
+        : input.specialistId;
+
       const appointment = await tx.appointment.create({
         data: {
           publicNumber: publicNumber("A"),
           clientId: client.id,
           serviceId: service.id,
-          specialistId: resourceId ? null : input.specialistId,
+          specialistId,
           resourceId: resourceId ?? null,
           startsAtUtc: slot.startsAtUtc,
           endsAtUtc: slot.endsAtUtc,
           clinicTimezone: slot.clinicTimezone,
-          priceAtBooking:
-            specialistService?.customPriceFrom ?? service.priceExact ?? service.priceFrom,
+          priceAtBooking: price,
+          discountAmount,
           currency: service.currency,
           source: attribution.source,
           attributionId: attribution.id,

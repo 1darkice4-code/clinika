@@ -15,7 +15,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { performerLabel } from "@/domain/appointment/appointment-labels";
 import { getCurrentUser } from "@/domain/auth/auth.service";
-import { assertPermission, hasPermission } from "@/domain/auth/rbac";
+import { assertPermission, canAccessSpecialistScopedResource, hasPermission } from "@/domain/auth/rbac";
 import {
   paymentKindLabels,
   paymentMethodLabels,
@@ -133,9 +133,9 @@ export default async function AppointmentDetailPage({
     ? reviewRequestText(appointment.client.firstName, parseReviewLinks(settings?.reviewLinksJson))
     : visitReminderText(appointment.client.firstName, appointment.service.name, when);
   const canWriteProtocol =
+    Boolean(user) &&
     hasPermission(user, permissions.protocolsWrite) &&
-    (Boolean(user?.roles.includes("OWNER")) ||
-      (Boolean(user?.specialistId) && appointment.specialistId === user?.specialistId));
+    canAccessSpecialistScopedResource(user!, appointment.specialistId ?? "");
   const operatorOptions = appointment.resource?.operators.map((operator) => ({
     id: operator.specialistId,
     label: `${operator.specialist.firstName} ${operator.specialist.lastName}`

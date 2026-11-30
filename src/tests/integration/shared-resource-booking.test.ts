@@ -53,9 +53,18 @@ describe.skipIf(!process.env.DATABASE_URL)("shared resource booking", () => {
       idempotencyKey: `test-shared-first-${freeSlot!.startsAtUtc.getTime()}`
     });
     createdAppointmentIds.push(first.id);
-    // First booking occupies the machine and has no operator assigned yet.
+    // First booking occupies the machine. With a single active operator the booking gets
+    // that operator right away; with several, the operator is assigned later in the CRM.
     expect(first.resourceId).toBe(laserService.requiresResourceId);
-    expect(first.specialistId).toBeNull();
+    const operators = await prisma.resourceOperator.findMany({
+      where: {
+        resourceId: laserService.requiresResourceId!,
+        isActive: true,
+        specialist: { isActive: true, deletedAt: null }
+      },
+      select: { specialistId: true }
+    });
+    expect(first.specialistId).toBe(operators.length === 1 ? operators[0]!.specialistId : null);
 
     // A different client, same slot — must be rejected (single queue, capacity 1).
     await expect(

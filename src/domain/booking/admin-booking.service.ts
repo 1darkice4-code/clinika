@@ -6,6 +6,7 @@ import {
   isOverlapViolation,
   publicNumber
 } from "@/domain/booking/overlap";
+import { pickSoleOperator } from "@/domain/booking/laser-operator";
 import { channelSourceKey } from "@/domain/client/client-admin.service";
 import { normalizePhone } from "@/domain/client/phone";
 import { checkPromo, normalizePromoCode, promoDiscount } from "@/domain/promo/promo-code";
@@ -249,12 +250,17 @@ export async function createAdminAppointment(input: AdminAppointmentInput, userI
         discount = input.discountAmount;
       discount = Math.min(discount, price ?? 0);
 
+      // Лазер без выбранного оператора: подставляем единственного свободного.
+      const specialistId =
+        input.specialistId ??
+        (resourceId ? await pickSoleOperator(tx, resourceId, startsAtUtc, endsAtUtc) : null);
+
       const appointment = await tx.appointment.create({
         data: {
           publicNumber: publicNumber("A"),
           clientId: client.id,
           serviceId: service.id,
-          specialistId: input.specialistId ?? null,
+          specialistId,
           resourceId: resourceId ?? null,
           leadId: input.leadId ?? null,
           startsAtUtc,

@@ -6,12 +6,11 @@ describe("role permissions", () => {
     expect(new Set(roleDefaults.OWNER)).toEqual(new Set(Object.values(permissions)));
   });
 
-  it("keeps profit, expenses, payroll, protocols and client export away from the administrator", () => {
+  it("keeps profit, expenses, payroll and client export away from the administrator", () => {
     const admin = new Set(roleDefaults.ADMIN);
     for (const code of [
       permissions.financeReports,
       permissions.payrollManage,
-      permissions.protocolsRead,
       permissions.clientsExport,
       permissions.usersManage
     ]) {
@@ -21,7 +20,10 @@ describe("role permissions", () => {
       permissions.financeRead,
       permissions.financeWrite,
       permissions.appointmentsWrite,
-      permissions.tasksWrite
+      permissions.tasksWrite,
+      // Специалисты в CRM не входят — протоколы ведёт администратор.
+      permissions.protocolsRead,
+      permissions.protocolsWrite
     ]) {
       expect(admin.has(code), code).toBe(true);
     }
