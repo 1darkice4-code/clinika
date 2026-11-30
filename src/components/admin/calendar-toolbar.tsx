@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
-import { useAppointmentUi } from "@/components/admin/appointment-ui";
+import { useCrmUi } from "@/components/admin/crm-ui";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
@@ -41,7 +41,7 @@ export function CalendarToolbar({
   resources
 }: CalendarToolbarProps) {
   const router = useRouter();
-  const { canWrite, openNew } = useAppointmentUi();
+  const { canWrite, openNew } = useCrmUi();
   const showOwner = view === "week" && specialists !== undefined;
   const ownerSpecialistId = owner?.startsWith("s:") ? owner.slice(2) : undefined;
   const ownerResourceId = owner?.startsWith("r:") ? owner.slice(2) : undefined;

@@ -2,8 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { CalendarPlus } from "lucide-react";
-import { useAppointmentUi } from "@/components/admin/appointment-ui";
+import { CalendarPlus, ListPlus } from "lucide-react";
+import { useCrmUi } from "@/components/admin/crm-ui";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/input";
 import { leadTransitions, OPEN_LEAD_STATUSES } from "@/domain/crm/lead-flow";
@@ -23,6 +23,7 @@ const actionLabels: Partial<Record<LeadStatus, string>> = {
 
 type LeadActionsProps = {
   leadId: string;
+  publicNumber: string;
   status: LeadStatus;
   client: { id: string; name: string; phone: string };
   serviceId?: string | null;
@@ -30,9 +31,9 @@ type LeadActionsProps = {
   canBook: boolean;
 };
 
-export function LeadActions({ leadId, status, client, serviceId, specialistId, canBook }: LeadActionsProps) {
+export function LeadActions({ leadId, publicNumber, status, client, serviceId, specialistId, canBook }: LeadActionsProps) {
   const router = useRouter();
-  const { openNew, notify } = useAppointmentUi();
+  const { openNew, openTask, canManageTasks, notify } = useCrmUi();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [declining, setDeclining] = useState(false);
@@ -89,7 +90,7 @@ export function LeadActions({ leadId, status, client, serviceId, specialistId, c
   }
 
   return (
-    <div className="grid w-64 gap-1.5">
+    <div className="grid w-72 gap-1.5">
       <div className="flex gap-2">
         {isOpen && canBook && (
           <Button
@@ -129,6 +130,21 @@ export function LeadActions({ leadId, status, client, serviceId, specialistId, c
               </option>
             ))}
           </Select>
+        )}
+        {canManageTasks && isOpen && (
+          <Button
+            type="button"
+            size="sm"
+            variant="secondary"
+            aria-label="Поставить задачу по заявке"
+            title="Поставить задачу, например перезвонить"
+            className="w-9 shrink-0 px-0"
+            onClick={() =>
+              openTask({ leadId, context: `${client.name} · заявка ${publicNumber}`, title: "Перезвонить" })
+            }
+          >
+            <ListPlus className="h-4 w-4" />
+          </Button>
         )}
       </div>
       {error && <p className="text-xs text-destructive">{error}</p>}

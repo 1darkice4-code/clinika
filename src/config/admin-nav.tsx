@@ -6,6 +6,7 @@ import {
   CalendarDays,
   ClipboardList,
   LayoutDashboard,
+  ListChecks,
   ScrollText,
   Settings,
   ShieldCheck,
@@ -41,7 +42,8 @@ export const adminNavGroups: AdminNavGroup[] = [
       { href: "/admin/calendar", label: "Календарь", icon: CalendarDays, permission: permissions.scheduleRead },
       { href: "/admin/leads", label: "Заявки", icon: ClipboardList, permission: permissions.leadsRead },
       { href: "/admin/appointments", label: "Записи", icon: CalendarClock, permission: permissions.appointmentsRead },
-      { href: "/admin/clients", label: "Клиенты", icon: Users, permission: permissions.clientsRead }
+      { href: "/admin/clients", label: "Клиенты", icon: Users, permission: permissions.clientsRead },
+      { href: "/admin/tasks", label: "Задачи", icon: ListChecks, permission: permissions.dashboardRead }
     ]
   },
   {

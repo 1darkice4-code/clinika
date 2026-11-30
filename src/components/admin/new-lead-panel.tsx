@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import type { FormEvent } from "react";
 import { useEffect, useState } from "react";
 import { Plus } from "lucide-react";
-import { useAppointmentUi } from "@/components/admin/appointment-ui";
+import { useCrmUi } from "@/components/admin/crm-ui";
 import { SidePanel } from "@/components/admin/side-panel";
 import { Button } from "@/components/ui/button";
 import { Input, Select, Textarea } from "@/components/ui/input";
@@ -14,7 +14,7 @@ type ServiceOption = { id: string; name: string; category: string };
 /** Заявка вручную: клиент позвонил или написал, но записать его пока некуда. */
 export function NewLeadPanel() {
   const router = useRouter();
-  const { notify } = useAppointmentUi();
+  const { notify } = useCrmUi();
   const [open, setOpen] = useState(false);
   const [services, setServices] = useState<ServiceOption[]>([]);
   const [pending, setPending] = useState(false);

@@ -3,8 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { Search, UserPlus } from "lucide-react";
-import type { NewAppointmentPrefill } from "@/components/admin/appointment-ui";
-import { useAppointmentUi } from "@/components/admin/appointment-ui";
+import type { NewAppointmentPrefill } from "@/components/admin/crm-ui";
+import { useCrmUi } from "@/components/admin/crm-ui";
 import { SidePanel } from "@/components/admin/side-panel";
 import { SlotPicker } from "@/components/admin/slot-picker";
 import { Button } from "@/components/ui/button";
@@ -61,7 +61,7 @@ function Chosen({ title, note, onChange }: { title: string; note?: string | null
 
 export function NewAppointmentPanel({ prefill, onClose }: { prefill: NewAppointmentPrefill; onClose: () => void }) {
   const router = useRouter();
-  const { timezone, notify, openAppointment } = useAppointmentUi();
+  const { timezone, notify, openAppointment } = useCrmUi();
 
   const [catalog, setCatalog] = useState<Catalog | null>(null);
   const [catalogError, setCatalogError] = useState<string | null>(null);

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Plus } from "lucide-react";
-import { useAppointmentUi } from "@/components/admin/appointment-ui";
+import { useCrmUi } from "@/components/admin/crm-ui";
 import { cn } from "@/lib/utils";
 import { formatMinutes } from "@/lib/week";
 
@@ -94,7 +94,7 @@ export function CalendarGrid({
   nowMinutes,
   minColumnWidth = 120
 }: CalendarGridProps) {
-  const { canWrite, openNew, openAppointment } = useAppointmentUi();
+  const { canWrite, openNew, openAppointment } = useCrmUi();
   const [hover, setHover] = useState<{ columnKey: string; minutes: number } | null>(null);
 
   const startHour = Math.floor(dayStartMinutes / 60);

@@ -142,6 +142,7 @@ export default async function LeadsPage({
       cell: (lead) => (
         <LeadActions
           leadId={lead.id}
+          publicNumber={lead.publicNumber}
           status={lead.status}
           canBook={canBook}
           client={{

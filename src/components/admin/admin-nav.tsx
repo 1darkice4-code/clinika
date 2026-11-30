@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Menu, Plus, Sparkles, X } from "lucide-react";
-import { useAppointmentUi } from "@/components/admin/appointment-ui";
+import { useCrmUi } from "@/components/admin/crm-ui";
 import { LogoutButton } from "@/components/auth/logout-button";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { adminNavGroups, isActiveNavHref, type AdminNavGroup } from "@/config/admin-nav";
@@ -40,10 +40,12 @@ function Brand() {
 function NavGroups({
   groups,
   pathname,
+  badges,
   onNavigate
 }: {
   groups: AdminNavGroup[];
   pathname: string;
+  badges: Record<string, number>;
   onNavigate?: () => void;
 }) {
   return (
@@ -80,7 +82,12 @@ function NavGroups({
                   <item.icon
                     className={cn("h-4 w-4 shrink-0", active ? "text-primary" : "text-muted-foreground")}
                   />
-                  {item.label}
+                  <span className="flex-1">{item.label}</span>
+                  {(badges[item.href] ?? 0) > 0 && (
+                    <span className="min-w-5 rounded-full bg-primary px-1.5 text-center text-xs font-semibold tabular-nums leading-5 text-primary-foreground">
+                      {badges[item.href]}
+                    </span>
+                  )}
                 </Link>
               );
             })}
@@ -113,15 +120,18 @@ function UserBlock({ userName, roles }: { userName: string; roles: string[] }) {
 export function AdminNav({
   permissions: userPermissions,
   userName,
-  roles
+  roles,
+  badges = {}
 }: {
   permissions: string[];
   userName: string;
   roles: string[];
+  /** Counters next to menu items, keyed by href (e.g. new leads). */
+  badges?: Record<string, number>;
 }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
-  const { canWrite, openNew } = useAppointmentUi();
+  const { canWrite, openNew } = useCrmUi();
 
   const visibleGroups = adminNavGroups
     .map((group) => ({
@@ -158,7 +168,7 @@ export function AdminNav({
           </div>
         )}
         <div className="scrollbar-hidden flex-1 overflow-y-auto">
-          <NavGroups groups={visibleGroups} pathname={pathname} />
+          <NavGroups groups={visibleGroups} pathname={pathname} badges={badges} />
         </div>
         <div className="flex items-center gap-2 border-t p-3">
           <ThemeToggle />
@@ -210,7 +220,7 @@ export function AdminNav({
               <UserBlock userName={userName} roles={roles} />
             </div>
             <div className="scrollbar-hidden flex-1 overflow-y-auto">
-              <NavGroups groups={visibleGroups} pathname={pathname} onNavigate={() => setOpen(false)} />
+              <NavGroups groups={visibleGroups} pathname={pathname} badges={badges} onNavigate={() => setOpen(false)} />
             </div>
             <div className="border-t p-3">
               <LogoutButton />

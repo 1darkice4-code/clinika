@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { CalendarClock, CalendarPlus, Phone, UserRound, XCircle } from "lucide-react";
-import { useAppointmentUi } from "@/components/admin/appointment-ui";
+import { CalendarClock, CalendarPlus, ListPlus, Phone, UserRound, XCircle } from "lucide-react";
+import { useCrmUi } from "@/components/admin/crm-ui";
 import { SidePanel } from "@/components/admin/side-panel";
 import { SlotPicker } from "@/components/admin/slot-picker";
 import { Badge } from "@/components/ui/badge";
@@ -82,7 +82,7 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
 
 export function AppointmentPanel({ appointmentId, onClose }: { appointmentId: string; onClose: () => void }) {
   const router = useRouter();
-  const { openNew, notify } = useAppointmentUi();
+  const { openNew, openTask, canManageTasks, notify } = useCrmUi();
   const [detail, setDetail] = useState<AppointmentDetail | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -331,6 +331,21 @@ export function AppointmentPanel({ appointmentId, onClose }: { appointmentId: st
               >
                 <CalendarPlus className="h-4 w-4" />
                 Записать ещё раз
+              </button>
+            )}
+            {canManageTasks && (
+              <button
+                type="button"
+                onClick={() =>
+                  openTask({
+                    appointmentId: detail.id,
+                    context: `${detail.client.name} · запись ${detail.publicNumber}`
+                  })
+                }
+                className="inline-flex h-9 items-center gap-2 rounded-md border px-3 text-sm font-medium hover:bg-muted"
+              >
+                <ListPlus className="h-4 w-4" />
+                Задача
               </button>
             )}
           </div>

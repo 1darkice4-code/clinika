@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import type { FormEvent, ReactNode } from "react";
 import { useState } from "react";
-import { useAppointmentUi } from "@/components/admin/appointment-ui";
+import { useCrmUi } from "@/components/admin/crm-ui";
 import { SidePanel } from "@/components/admin/side-panel";
 import { Button } from "@/components/ui/button";
 import { Input, Textarea } from "@/components/ui/input";
@@ -41,7 +41,7 @@ export function ClientFormPanel({
   triggerVariant?: "primary" | "secondary";
 }) {
   const router = useRouter();
-  const { notify } = useAppointmentUi();
+  const { notify } = useCrmUi();
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);

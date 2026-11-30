@@ -17,7 +17,11 @@ import { ClientFormPanel } from "@/components/admin/client-form-panel";
 import { ClientNotes } from "@/components/admin/client-notes";
 import { ClientTags } from "@/components/admin/client-tags";
 import { NewAppointmentButton } from "@/components/admin/new-appointment-button";
+import { NewTaskButton } from "@/components/admin/new-task-button";
+import { TaskItem } from "@/components/admin/task-item";
 import { OpenAppointmentButton } from "@/components/admin/open-appointment-button";
+import { canManageTasks } from "@/domain/task/task.service";
+import { toTaskView, taskViewInclude } from "@/domain/task/task-view";
 import { formatClinicDate, formatClinicDateTime } from "@/lib/date-time";
 import { prisma } from "@/lib/prisma";
 
@@ -40,8 +44,9 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ i
   // Специалист без права редактирования видит в истории только свои приёмы.
   const ownOnly = !hasPermission(user, permissions.appointmentsWrite);
 
+  const manager = canManageTasks(user);
   const { id } = await params;
-  const [settings, client, allTags] = await Promise.all([
+  const [settings, client, allTags, tasks] = await Promise.all([
     prisma.clinicSettings.findFirst({ select: { timezone: true } }),
     prisma.client.findFirst({
       where: { id, deletedAt: null },
@@ -61,7 +66,16 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ i
         consents: { orderBy: { acceptedAt: "desc" }, include: { legalDocument: true } }
       }
     }),
-    prisma.tag.findMany({ orderBy: { name: "asc" }, select: { name: true } })
+    prisma.tag.findMany({ orderBy: { name: "asc" }, select: { name: true } }),
+    prisma.task.findMany({
+      where: {
+        clientId: id,
+        status: "OPEN",
+        ...(manager ? {} : { assignedUserId: user?.id ?? "__none__" })
+      },
+      orderBy: [{ dueAt: { sort: "asc", nulls: "last" } }, { createdAt: "asc" }],
+      include: taskViewInclude
+    })
   ]);
   if (!client) notFound();
 
@@ -141,6 +155,7 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ i
               }
             />
           )}
+          <NewTaskButton prefill={{ clientId: client.id, context: fullName }} />
           <NewAppointmentButton prefill={{ client: { id: client.id, name: fullName, phone: client.phone } }}>
             <CalendarPlus className="h-4 w-4" />
             Записать
@@ -168,7 +183,7 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ i
       </Card>
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <div className="grid content-start gap-6">
+        <div className="grid grid-cols-1 content-start gap-6">
           {canSeeAppointments && (
             <Card>
               <CardHeader>
@@ -219,7 +234,31 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ i
           )}
         </div>
 
-        <div className="grid content-start gap-6">
+        <div className="grid grid-cols-1 content-start gap-6">
+          {(tasks.length > 0 || manager) && (
+            <Card>
+              <CardHeader>
+                <CardTitle>Задачи</CardTitle>
+              </CardHeader>
+              <CardContent className="py-1">
+                {tasks.length === 0 ? (
+                  <p className="py-3 text-sm text-muted-foreground">Открытых задач по клиенту нет.</p>
+                ) : (
+                  <div className="divide-y">
+                    {tasks.map((task) => (
+                      <TaskItem
+                        key={task.id}
+                        task={toTaskView(task, timezone)}
+                        showClient={false}
+                        canComplete={manager || task.assignedUserId === user?.id}
+                      />
+                    ))}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          )}
+
           <Card>
             <CardHeader>
               <CardTitle>Заметки</CardTitle>

@@ -65,8 +65,11 @@ export default async function AppointmentsPage({
   const query = (params.q ?? "").trim();
   const date = params.date && /^\d{4}-\d{2}-\d{2}$/.test(params.date) ? params.date : undefined;
   const period = periods.some((item) => item.value === params.period) ? params.period! : "upcoming";
+  // UNRESOLVED — прошедшие визиты, у которых не отмечен итог (пришёл/не пришёл/оказана).
   const status =
-    params.status && params.status in appointmentStatusLabels ? (params.status as AppointmentStatus) : undefined;
+    params.status === "UNRESOLVED" || (params.status && params.status in appointmentStatusLabels)
+      ? (params.status as AppointmentStatus | "UNRESOLVED")
+      : undefined;
   const performer = specialistScoped ? undefined : params.performer;
 
   const [settings, specialists, resources] = await Promise.all([
@@ -102,7 +105,11 @@ export default async function AppointmentsPage({
   const where: Prisma.AppointmentWhereInput = {
     deletedAt: null,
     ...(range ? { startsAtUtc: range } : {}),
-    ...(status ? { status } : {}),
+    ...(status === "UNRESOLVED"
+      ? { status: { in: ["PENDING_CONFIRMATION", "CONFIRMED", "ARRIVED"] }, endsAtUtc: { lt: new Date() } }
+      : status
+        ? { status }
+        : {}),
     ...(performer?.startsWith("s:") ? { specialistId: performer.slice(2) } : {}),
     ...(performer?.startsWith("r:") ? { resourceId: performer.slice(2) } : {}),
     ...(pilot ? { service: { slug: LASER_COMBO.slug }, attribution: { utmCampaign: params.campaign } } : {}),
@@ -241,7 +248,10 @@ export default async function AppointmentsPage({
             kind: "select",
             name: "status",
             label: "Все статусы",
-            options: Object.entries(appointmentStatusLabels).map(([value, label]) => ({ value, label }))
+            options: [
+              { value: "UNRESOLVED", label: "Без отметки итога" },
+              ...Object.entries(appointmentStatusLabels).map(([value, label]) => ({ value, label }))
+            ]
           },
           ...(specialistScoped
             ? []

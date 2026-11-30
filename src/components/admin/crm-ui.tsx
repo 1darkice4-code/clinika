@@ -5,6 +5,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import { CheckCircle2 } from "lucide-react";
 import { AppointmentPanel } from "@/components/admin/appointment-panel";
 import { NewAppointmentPanel } from "@/components/admin/new-appointment-panel";
+import { TaskPanel, type TaskPrefill } from "@/components/admin/task-panel";
 
 export type NewAppointmentPrefill = {
   date?: string;
@@ -17,37 +18,43 @@ export type NewAppointmentPrefill = {
   leadId?: string;
 };
 
-type AppointmentUi = {
+type CrmUi = {
+  /** May create and change appointments. */
   canWrite: boolean;
+  canManageTasks: boolean;
   timezone: string;
   openNew: (prefill?: NewAppointmentPrefill) => void;
   openAppointment: (id: string) => void;
+  openTask: (prefill?: TaskPrefill) => void;
   notify: (message: string) => void;
 };
 
-const AppointmentUiContext = createContext<AppointmentUi | null>(null);
+const CrmUiContext = createContext<CrmUi | null>(null);
 
-export function useAppointmentUi(): AppointmentUi {
-  const value = useContext(AppointmentUiContext);
-  if (!value) throw new Error("useAppointmentUi must be used inside AppointmentUiProvider");
+export function useCrmUi(): CrmUi {
+  const value = useContext(CrmUiContext);
+  if (!value) throw new Error("useCrmUi must be used inside CrmUiProvider");
   return value;
 }
 
 type PanelState =
   | { kind: "new"; prefill: NewAppointmentPrefill; key: number }
   | { kind: "appointment"; id: string }
+  | { kind: "task"; prefill: TaskPrefill; key: number }
   | null;
 
 /**
- * Единая точка для работы с записями из любого раздела CRM: окно новой записи и
- * карточка записи открываются поверх текущей страницы, без перехода.
+ * Общие окна CRM для любого раздела: новая запись, карточка записи и задача
+ * открываются поверх текущей страницы, без перехода.
  */
-export function AppointmentUiProvider({
+export function CrmUiProvider({
   canWrite,
+  canManageTasks,
   timezone,
   children
 }: {
   canWrite: boolean;
+  canManageTasks: boolean;
   timezone: string;
   children: ReactNode;
 }) {
@@ -58,6 +65,9 @@ export function AppointmentUiProvider({
     setPanel({ kind: "new", prefill, key: Date.now() });
   }, []);
   const openAppointment = useCallback((id: string) => setPanel({ kind: "appointment", id }), []);
+  const openTask = useCallback((prefill: TaskPrefill = {}) => {
+    setPanel({ kind: "task", prefill, key: Date.now() });
+  }, []);
   const close = useCallback(() => setPanel(null), []);
   const notify = useCallback((message: string) => setToast(message), []);
 
@@ -68,18 +78,21 @@ export function AppointmentUiProvider({
   }, [toast]);
 
   const value = useMemo(
-    () => ({ canWrite, timezone, openNew, openAppointment, notify }),
-    [canWrite, timezone, openNew, openAppointment, notify]
+    () => ({ canWrite, canManageTasks, timezone, openNew, openAppointment, openTask, notify }),
+    [canWrite, canManageTasks, timezone, openNew, openAppointment, openTask, notify]
   );
 
   return (
-    <AppointmentUiContext.Provider value={value}>
+    <CrmUiContext.Provider value={value}>
       {children}
       {panel?.kind === "new" && canWrite && (
         <NewAppointmentPanel key={panel.key} prefill={panel.prefill} onClose={close} />
       )}
       {panel?.kind === "appointment" && (
         <AppointmentPanel key={panel.id} appointmentId={panel.id} onClose={close} />
+      )}
+      {panel?.kind === "task" && canManageTasks && (
+        <TaskPanel key={panel.key} prefill={panel.prefill} onClose={close} />
       )}
       {toast && (
         <div
@@ -90,6 +103,6 @@ export function AppointmentUiProvider({
           {toast}
         </div>
       )}
-    </AppointmentUiContext.Provider>
+    </CrmUiContext.Provider>
   );
 }
