@@ -2,13 +2,14 @@ import { Settings } from "lucide-react";
 import { permissions } from "@/config/permissions";
 import { SettingsForm } from "@/components/admin/settings-form";
 import { BotMessagesForm } from "@/components/admin/bot-messages-form";
+import { OwnerReportForm } from "@/components/admin/owner-report-form";
 import { MessengerSettings } from "@/components/admin/messenger-settings";
 import { PageHeader } from "@/components/admin/page-header";
 import { ReviewLinksForm } from "@/components/admin/review-links-form";
 import { parseReviewLinks } from "@/domain/retention/messages";
 import { Card, CardContent } from "@/components/ui/card";
 import { getCurrentUser } from "@/domain/auth/auth.service";
-import { assertPermission } from "@/domain/auth/rbac";
+import { assertPermission, hasPermission } from "@/domain/auth/rbac";
 import { getBotSettings } from "@/domain/messenger/bots";
 import { prisma } from "@/lib/prisma";
 
@@ -38,6 +39,13 @@ export default async function SettingsPage() {
       botCourseInvitesEnabled: true
     }
   });
+  // Отчёт владельцу — только владельцу: Chat ID и настройки не уходят в страницу администратора.
+  const canReports = hasPermission(user, permissions.financeReports);
+  const ownerReport = canReports
+    ? await prisma.clinicSettings.findFirst({
+        select: { ownerReportChatId: true, ownerDailyReportEnabled: true, ownerWeeklyReportEnabled: true }
+      })
+    : null;
   const reviewLinks = parseReviewLinks(settings?.reviewLinksJson);
   const [bots, linkedClients] = canWrite
     ? await Promise.all([
@@ -77,6 +85,15 @@ export default async function SettingsPage() {
             linkedClients={linkedClients}
           />
           <ReviewLinksForm links={reviewLinks} />
+          {canReports && (
+            <OwnerReportForm
+              settings={{
+                ownerReportChatId: ownerReport?.ownerReportChatId ?? null,
+                ownerDailyReportEnabled: ownerReport?.ownerDailyReportEnabled ?? false,
+                ownerWeeklyReportEnabled: ownerReport?.ownerWeeklyReportEnabled ?? false
+              }}
+            />
+          )}
         </div>
       ) : (
         <Card className="mt-6">

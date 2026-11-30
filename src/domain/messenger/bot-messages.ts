@@ -1,4 +1,4 @@
-import { Prisma, type NotificationChannel } from "@prisma/client/index";
+import type { NotificationChannel } from "@prisma/client/index";
 import { CLINIC_CONTACTS } from "@/config/clinic";
 import {
   botVisitReminderText,
@@ -7,6 +7,11 @@ import {
   parseReviewLinks,
   reviewRequestText
 } from "@/domain/retention/messages";
+import {
+  claimNotification,
+  markNotificationFailed,
+  markNotificationSent
+} from "@/domain/notification/dedupe";
 import { loadRetention } from "@/domain/retention/retention.service";
 import { decryptSecret } from "@/lib/crypto";
 import { formatClinicDateTime, formatDateInTimezone } from "@/lib/date-time";
@@ -31,8 +36,6 @@ export const INVITE_MAX_OVERDUE_DAYS = 14;
 /** Отзыв просим не чаще раза в полгода и только за визиты последних трёх дней. */
 export const REVIEW_REPEAT_DAYS = 180;
 export const REVIEW_WINDOW_DAYS = 3;
-const MAX_ATTEMPTS = 3;
-const RETRY_AFTER_MS = 30 * 60_000;
 const DAY_MS = 24 * 60 * 60_000;
 
 export function localHour(now: Date, timezone: string): number {
@@ -77,46 +80,6 @@ const channelOf: Record<MessengerPlatform, NotificationChannel> = {
   max: "MAX"
 };
 
-/** Занять отправку по ключу: новая запись журнала или повтор неудачной (до трёх попыток). */
-async function claim(
-  dedupeKey: string,
-  data: {
-    channel: NotificationChannel;
-    clientId: string;
-    appointmentId?: string;
-    eventType: string;
-    text: string;
-  }
-) {
-  try {
-    return await prisma.notification.create({
-      data: {
-        dedupeKey,
-        channel: data.channel,
-        clientId: data.clientId,
-        appointmentId: data.appointmentId ?? null,
-        eventType: data.eventType,
-        payloadJson: { text: data.text },
-        status: "PENDING",
-        attempts: 1
-      }
-    });
-  } catch (error) {
-    if (!(error instanceof Prisma.PrismaClientKnownRequestError) || error.code !== "P2002")
-      throw error;
-    const retried = await prisma.notification.updateMany({
-      where: {
-        dedupeKey,
-        status: "FAILED",
-        attempts: { lt: MAX_ATTEMPTS },
-        updatedAt: { lt: new Date(Date.now() - RETRY_AFTER_MS) }
-      },
-      data: { status: "PENDING", attempts: { increment: 1 }, payloadJson: { text: data.text } }
-    });
-    return retried.count ? prisma.notification.findUnique({ where: { dedupeKey } }) : null;
-  }
-}
-
 async function deliver(input: {
   dedupeKey: string;
   eventType: string;
@@ -126,7 +89,7 @@ async function deliver(input: {
   appointmentId?: string;
   text: string;
 }): Promise<Outcome> {
-  const claimed = await claim(input.dedupeKey, {
+  const claimed = await claimNotification(input.dedupeKey, {
     channel: channelOf[input.chat.platform],
     clientId: input.clientId,
     appointmentId: input.appointmentId,
@@ -136,10 +99,7 @@ async function deliver(input: {
   if (!claimed) return "skipped";
   try {
     await sendBotReply(input.chat.platform, input.token, input.chat.chatId, { text: input.text });
-    await prisma.notification.update({
-      where: { id: claimed.id },
-      data: { status: "SENT", sentAt: new Date(), lastError: null }
-    });
+    await markNotificationSent(claimed.id);
     return "sent";
   } catch (error) {
     // 403 — клиент заблокировал бота: больше не пишем в этот чат.
@@ -150,13 +110,7 @@ async function deliver(input: {
         data: { unsubscribedAt: new Date() }
       });
     }
-    await prisma.notification.update({
-      where: { id: claimed.id },
-      data: {
-        status: blocked ? "CANCELLED" : "FAILED",
-        lastError: error instanceof Error ? error.message.slice(0, 500) : "send failed"
-      }
-    });
+    await markNotificationFailed(claimed.id, error, blocked ? "CANCELLED" : "FAILED");
     return "failed";
   }
 }

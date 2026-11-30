@@ -1,4 +1,5 @@
 import { runBotMessageJobs } from "@/domain/messenger/bot-messages";
+import { runOwnerReports } from "@/domain/reports/owner-report";
 import { log } from "@/lib/logger";
 
 /**
@@ -17,7 +18,19 @@ const state: SchedulerState = (globalState.__clinikaScheduler ??= {
 });
 
 export async function runScheduledJobs(now: Date = new Date()) {
-  return { botMessages: await runBotMessageJobs(now) };
+  // Задачи независимы: сбой одной не должен останавливать другую.
+  const [botMessages, ownerReports] = await Promise.allSettled([
+    runBotMessageJobs(now),
+    runOwnerReports(now)
+  ]);
+  for (const result of [botMessages, ownerReports]) {
+    if (result.status === "rejected") {
+      log("error", "Scheduled job failed", {
+        error: result.reason instanceof Error ? result.reason.message : String(result.reason)
+      });
+    }
+  }
+  return { botMessages, ownerReports };
 }
 
 async function tick() {

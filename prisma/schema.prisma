@@ -1014,6 +1014,10 @@ model ClinicSettings {
   botRemindersEnabled          Boolean          @default(false)
   botReviewRequestsEnabled     Boolean          @default(false)
   botCourseInvitesEnabled      Boolean          @default(false)
+  /// Отчёт владельцу в Telegram (бот уведомлений): отдельный чат — в отчёте прибыль.
+  ownerReportChatId            String?
+  ownerDailyReportEnabled      Boolean          @default(false)
+  ownerWeeklyReportEnabled     Boolean          @default(false)
   bookingMinLeadMinutes        Int              @default(120)
   bookingMaxHorizonDays        Int              @default(45)
   createdAt                    DateTime         @default(now())
