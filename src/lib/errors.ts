@@ -1,4 +1,7 @@
-import { ZodError } from "zod";
+import { z, ZodError } from "zod";
+
+// Стандартные сообщения валидации — на русском для всех API.
+z.config(z.locales.ru());
 
 export class AppError extends Error {
   constructor(

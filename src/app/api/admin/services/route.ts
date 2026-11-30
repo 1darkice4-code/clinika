@@ -8,6 +8,7 @@ import { ConflictError } from "@/lib/errors";
 import { jsonError, jsonOk } from "@/lib/http";
 import { prisma } from "@/lib/prisma";
 import { slugify } from "@/lib/slug";
+import { syncServiceSpecialists } from "@/domain/catalog/specialist-services";
 
 const schema = z.object({
   categoryId: z.string().min(1),
@@ -25,7 +26,9 @@ const schema = z.object({
   isActive: z.boolean().default(true),
   isFeatured: z.boolean().default(false),
   sortOrder: z.number().int().default(0),
-  requiresResourceId: z.string().min(1).nullable().optional()
+  requiresResourceId: z.string().min(1).nullable().optional(),
+  /** Кто оказывает услугу; для услуг на аппарате не используется. */
+  specialistIds: z.array(z.string().min(1)).optional()
 });
 
 export async function POST(request: Request) {
@@ -35,7 +38,7 @@ export async function POST(request: Request) {
     const input = schema.parse(await request.json());
     const slug = slugify(input.slug || input.name, "service");
     const existing = await prisma.service.findUnique({ where: { slug } });
-    if (existing) throw new ConflictError("Услуга с таким slug уже существует");
+    if (existing) throw new ConflictError("Услуга с таким адресом страницы уже есть — измените адрес или название");
     await assertResourceExists(input.requiresResourceId);
 
     const service = await prisma.$transaction(async (tx) => {
@@ -59,6 +62,9 @@ export async function POST(request: Request) {
           requiresResourceId: input.requiresResourceId ?? null
         }
       });
+      if (!created.requiresResourceId && input.specialistIds) {
+        await syncServiceSpecialists(tx, created.id, input.specialistIds);
+      }
       await writeAudit({
         tx,
         userId: user?.id,

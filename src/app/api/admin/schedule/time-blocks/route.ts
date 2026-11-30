@@ -14,8 +14,10 @@ const schema = z.object({
   resourceId: z.string().min(1).optional(),
   startsAtUtc: z.string().datetime(),
   endsAtUtc: z.string().datetime(),
-  reason: z.string().min(2).max(300)
+  reason: z.string().trim().min(2, "Укажите причину").max(300)
 });
+
+const ACTIVE_STATUSES = ["PENDING_CONFIRMATION", "CONFIRMED", "ARRIVED"] as const;
 
 export async function POST(request: Request) {
   try {
@@ -24,6 +26,9 @@ export async function POST(request: Request) {
     const input = schema.parse(await request.json());
     if (Boolean(input.specialistId) === Boolean(input.resourceId)) {
       throw new ValidationError("Укажите либо специалиста, либо ресурс");
+    }
+    if (new Date(input.endsAtUtc) <= new Date(input.startsAtUtc)) {
+      throw new ValidationError("Конец должен быть позже начала");
     }
     await assertResourceExists(input.resourceId);
     await assertSpecialistExists(input.specialistId);
@@ -49,7 +54,18 @@ export async function POST(request: Request) {
       return created;
     });
 
-    return jsonOk({ block });
+    // Закрытие не отменяет уже существующие записи — сообщаем, сколько их осталось в этом времени.
+    const overlapping = await prisma.appointment.count({
+      where: {
+        ...(input.resourceId ? { resourceId: input.resourceId } : { specialistId: input.specialistId }),
+        deletedAt: null,
+        status: { in: [...ACTIVE_STATUSES] },
+        startsAtUtc: { lt: block.endsAtUtc },
+        endsAtUtc: { gt: block.startsAtUtc }
+      }
+    });
+
+    return jsonOk({ block, overlapping });
   } catch (error) {
     return jsonError(error);
   }

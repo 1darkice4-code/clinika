@@ -27,7 +27,13 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     const updated = await prisma.$transaction(async (tx) => {
       const result = await tx.lead.update({
         where: { id },
-        data: { status: input.status, closedAt: input.status === "CLOSED" ? new Date() : undefined }
+        data: {
+          status: input.status,
+          closedAt: input.status === "CLOSED" ? new Date() : undefined,
+          declineReason: input.status === "DECLINED" ? (input.reason ?? null) : undefined,
+          // Кто взял заявку в работу, тот и отвечает за неё, если ответственного ещё нет.
+          assignedUserId: lead.assignedUserId ?? user?.id
+        }
       });
       await tx.leadStatusHistory.create({
         data: {

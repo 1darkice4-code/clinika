@@ -24,7 +24,7 @@ export async function POST(request: Request) {
     const input = schema.parse(await request.json());
     const slug = slugify(input.slug || input.name, "resource");
     const existing = await prisma.resource.findUnique({ where: { slug } });
-    if (existing) throw new ConflictError("Ресурс с таким slug уже существует");
+    if (existing) throw new ConflictError("Аппарат с таким названием уже есть");
     await assertOperatorsExist(input.operatorIds);
 
     const resource = await prisma.$transaction(async (tx) => {

@@ -15,7 +15,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     const { id } = await context.params;
     const input = clientFormSchema.parse(await request.json());
     const client = await prisma.$transaction((tx) => updateClientManually(tx, id, input, user.id));
-    return jsonOk({ client: { id: client.id } });
+    return jsonOk({ clientId: client.id, ok: true, client: { id: client.id } });
   } catch (error) {
     if (error instanceof DuplicateClientError) {
       return NextResponse.json(

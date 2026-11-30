@@ -6,6 +6,7 @@ import { writeAudit } from "@/domain/audit/audit.service";
 import { ConflictError, NotFoundError } from "@/lib/errors";
 import { jsonError, jsonOk } from "@/lib/http";
 import { prisma } from "@/lib/prisma";
+import { syncSpecialistServices } from "@/domain/catalog/specialist-services";
 
 const schema = z.object({
   firstName: z.string().min(2).max(80).optional(),
@@ -32,7 +33,14 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     const { serviceIds, ...data } = input;
     if (data.slug) {
       const existing = await prisma.specialist.findUnique({ where: { slug: data.slug } });
-      if (existing && existing.id !== id) throw new ConflictError("Специалист с таким slug уже существует");
+      if (existing && existing.id !== id) {
+        throw new ConflictError("Специалист с таким адресом страницы уже есть — измените адрес");
+      }
+    }
+
+    if (data.userId) {
+      const linked = await prisma.specialist.findFirst({ where: { userId: data.userId, id: { not: id } }, select: { id: true } });
+      if (linked) throw new ConflictError("Эта учётная запись уже привязана к другому специалисту");
     }
 
     const specialist = await prisma.$transaction(async (tx) => {
@@ -49,15 +57,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
           userId: data.userId === "" ? null : data.userId
         }
       });
-      if (serviceIds) {
-        await tx.specialistService.deleteMany({ where: { specialistId: id } });
-        if (serviceIds.length > 0) {
-          await tx.specialistService.createMany({
-            data: serviceIds.map((serviceId) => ({ specialistId: id, serviceId, isActive: true })),
-            skipDuplicates: true
-          });
-        }
-      }
+      if (serviceIds) await syncSpecialistServices(tx, id, serviceIds);
       await writeAudit({
         tx,
         userId: user?.id,

@@ -14,6 +14,11 @@ export function hasPermission(user: AuthUser | null, permission: PermissionCode)
   return Boolean(user?.permissions.includes(permission));
 }
 
+/** Проверка прав для страниц: сужает тип, чтобы после неё пользователь был не null. */
+export function can(user: AuthUser | null, permission: PermissionCode): user is AuthUser {
+  return hasPermission(user, permission);
+}
+
 export function assertPermission(user: AuthUser | null, permission: PermissionCode) {
   if (!hasPermission(user, permission)) {
     throw new ForbiddenError();

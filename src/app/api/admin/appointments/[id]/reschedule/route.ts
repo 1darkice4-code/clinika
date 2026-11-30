@@ -5,6 +5,7 @@ import { assertPermission } from "@/domain/auth/rbac";
 import { assertAppointmentReschedulable } from "@/domain/appointment/appointment-status";
 import { isOverlapViolation } from "@/domain/booking/overlap";
 import { writeAudit } from "@/domain/audit/audit.service";
+import { getAdminSlotSettings } from "@/domain/booking/admin-panel-booking";
 import { getAvailableSlotOrThrow } from "@/domain/schedule/schedule.service";
 import { formatDateInTimezone } from "@/lib/date-time";
 import { ConflictError, NotFoundError } from "@/lib/errors";
@@ -31,8 +32,8 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
       assertAppointmentReschedulable(appointment.status);
 
       const startsAtUtc = new Date(input.startsAtUtc);
-      const settings = await tx.clinicSettings.findFirst();
-      if (!settings) throw new NotFoundError("Настройки клиники не найдены");
+      // Перенос делает сотрудник: публичное «не раньше чем за N часов» не действует.
+      const settings = await getAdminSlotSettings(tx);
       // Ключ лока — дата в часовом поясе клиники (согласовано с зоной расчёта слотов).
       const lockDate = formatDateInTimezone(startsAtUtc, settings.timezone);
       // Владелец очереди: аппарат (лазер, единая очередь) или конкретный специалист.
@@ -47,7 +48,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
           startsAtUtc: input.startsAtUtc,
           excludeAppointmentId: id
         },
-        { tx }
+        { tx, settings }
       );
 
       // Лазер-запись с назначенным оператором: очередь аппарата проверена по ресурсу,

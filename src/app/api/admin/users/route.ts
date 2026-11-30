@@ -23,7 +23,7 @@ export async function POST(request: Request) {
     assertPermission(user, permissions.usersManage);
     const input = schema.parse(await request.json());
     const existing = await prisma.user.findUnique({ where: { email: input.email } });
-    if (existing) throw new ConflictError("Пользователь с таким email уже существует");
+    if (existing) throw new ConflictError("Пользователь с таким email уже есть");
     const passwordHash = await bcrypt.hash(input.password, 12);
 
     const created = await prisma.$transaction(async (tx) => {

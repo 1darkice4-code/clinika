@@ -2,137 +2,108 @@ import Link from "next/link";
 import { Download, UserPlus, Users } from "lucide-react";
 import type { Prisma } from "@prisma/client/index";
 import { permissions } from "@/config/permissions";
-import { getCurrentUser } from "@/domain/auth/auth.service";
-import { assertPermission, hasPermission } from "@/domain/auth/rbac";
-import { loadActiveChannels } from "@/domain/booking/admin-booking-options";
-import { clientTextSearch } from "@/domain/crm/list-filters";
-import { loadDebts } from "@/domain/finance/debts";
-import { matchChannel } from "@/domain/marketing/channels";
-import { Badge } from "@/components/ui/badge";
-import { EmptyState } from "@/components/admin/empty-state";
-import { ListFilters, type FilterField } from "@/components/admin/list-filters";
-import { PageHeader } from "@/components/admin/page-header";
+import { ClientFormPanel } from "@/components/admin/client-form-panel";
 import { DataTable, type Column } from "@/components/admin/data-table";
+import { EmptyState } from "@/components/admin/empty-state";
+import { ListFilters } from "@/components/admin/list-filters";
+import { PageHeader } from "@/components/admin/page-header";
 import { Pagination } from "@/components/admin/pagination";
+import { Badge } from "@/components/ui/badge";
+import { getCurrentUser } from "@/domain/auth/auth.service";
+import { AccessDenied } from "@/components/admin/access-denied";
+import { can, hasPermission } from "@/domain/auth/rbac";
+import { formatClinicDate } from "@/lib/date-time";
 import { prisma } from "@/lib/prisma";
-import { firstParam, pageParam, type SearchParamValue } from "@/lib/search-params";
 
 const PAGE_SIZE = 50;
 
+const visitFilter = { deletedAt: null, status: { notIn: ["CANCELLED_BY_CLIENT", "CANCELLED_BY_CLINIC", "RESCHEDULED"] } } satisfies Prisma.AppointmentWhereInput;
+
 type ClientRow = Prisma.ClientGetPayload<{
-  include: { tags: { include: { tag: true } }; _count: { select: { leads: true; appointments: true } } };
+  include: {
+    tags: { include: { tag: true } };
+    appointments: { select: { startsAtUtc: true } };
+    _count: { select: { appointments: true } };
+  };
 }>;
 
-/** Клиенты, чей первый источник относится к каналу (по тем же правилам, что отчёт маркетинга). */
-async function clientIdsFromChannel(channelId: string): Promise<string[]> {
-  const [channels, clients] = await Promise.all([
-    prisma.marketingChannel.findMany({ select: { id: true, name: true, sourceKeys: true } }),
-    prisma.client.findMany({
-      where: { deletedAt: null },
-      select: { id: true, firstAttribution: { select: { source: true } } }
-    })
-  ]);
-  return clients
-    .filter((client) => matchChannel(client.firstAttribution?.source, channels)?.id === channelId)
-    .map((client) => client.id);
-}
+function buildWhere(query: string, tagId?: string): Prisma.ClientWhereInput {
+  const base: Prisma.ClientWhereInput = { deletedAt: null, ...(tagId ? { tags: { some: { tagId } } } : {}) };
+  if (!query) return base;
 
-async function clientIdsWithDebt(): Promise<string[]> {
-  const debts = await loadDebts(3650);
-  return [...new Set(debts.map((item) => item.appointment.client.id))];
-}
+  const or: Prisma.ClientWhereInput[] = [{ email: { contains: query, mode: "insensitive" } }];
+  // «Имя Фамилия» ищется по словам в любом порядке.
+  const words = query.split(/\s+/).filter((word) => /\p{L}/u.test(word));
+  if (words.length > 0) {
+    or.push({
+      AND: words.map((word) => ({
+        OR: [
+          { firstName: { contains: word, mode: "insensitive" } },
+          { lastName: { contains: word, mode: "insensitive" } }
+        ]
+      }))
+    });
+  }
+  const digits = query.replace(/\D/g, "");
+  const phoneDigits = digits.length > 1 && /^[78]/.test(digits) ? digits.slice(1) : digits;
+  if (phoneDigits.length >= 3) or.push({ normalizedPhone: { contains: phoneDigits } });
 
-function intersect(sets: string[][]): string[] {
-  const [first, ...rest] = sets;
-  return (first ?? []).filter((id) => rest.every((set) => set.includes(id)));
+  return { ...base, OR: or };
 }
 
 export default async function ClientsPage({
   searchParams
 }: {
-  searchParams: Promise<Record<string, SearchParamValue>>;
+  searchParams: Promise<{ q?: string; page?: string; tag?: string }>;
 }) {
   const user = await getCurrentUser();
-  assertPermission(user, permissions.clientsRead);
+  if (!can(user, permissions.clientsRead)) return <AccessDenied />;
   const canExport = hasPermission(user, permissions.clientsExport);
-  const canCreate = hasPermission(user, permissions.clientsWrite);
+  const canWrite = hasPermission(user, permissions.clientsWrite);
 
-  const params = await searchParams;
-  const query = firstParam(params.q);
-  const tagId = firstParam(params.tag);
-  const channelId = firstParam(params.channel);
-  const withDebt = firstParam(params.debt) === "1";
-  const page = pageParam(params.page);
-  const filtersActive = Boolean(query || tagId || channelId || withDebt);
+  const { q, page: pageParam, tag } = await searchParams;
+  const query = (q ?? "").trim();
+  const page = Math.max(1, Number(pageParam) || 1);
+  const where = buildWhere(query, tag);
 
-  const idSets = await Promise.all([
-    channelId ? clientIdsFromChannel(channelId) : null,
-    withDebt ? clientIdsWithDebt() : null
-  ]);
-  const restrictedIds = idSets.filter((set): set is string[] => set !== null);
-  const where: Prisma.ClientWhereInput = {
-    deletedAt: null,
-    ...(clientTextSearch(query) ?? {}),
-    ...(tagId ? { tags: { some: { tagId } } } : {}),
-    ...(restrictedIds.length > 0 ? { id: { in: intersect(restrictedIds) } } : {})
-  };
-
-  const [tags, channels] = await Promise.all([
-    prisma.tag.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true } }),
-    loadActiveChannels()
-  ]);
-  const filterFields: FilterField[] = [
-    {
-      type: "search",
-      name: "q",
-      label: "Поиск",
-      value: query,
-      placeholder: "Имя, телефон или email"
-    },
-    {
-      type: "select",
-      name: "tag",
-      label: "Тег",
-      value: tagId,
-      options: tags.map((tag) => ({ value: tag.id, label: tag.name }))
-    },
-    {
-      type: "select",
-      name: "channel",
-      label: "Откуда пришёл",
-      value: channelId,
-      options: channels.map((channel) => ({ value: channel.id, label: channel.name }))
-    },
-    { type: "checkbox", name: "debt", label: "Есть долг", checked: withDebt }
-  ];
-
-  const [clients, total] = await Promise.all([
+  const [clients, total, tags, settings] = await Promise.all([
     prisma.client.findMany({
       where,
       orderBy: { createdAt: "desc" },
       skip: (page - 1) * PAGE_SIZE,
       take: PAGE_SIZE,
-      include: { tags: { include: { tag: true } }, _count: { select: { leads: true, appointments: true } } }
+      include: {
+        tags: { include: { tag: true } },
+        appointments: { where: visitFilter, orderBy: { startsAtUtc: "desc" }, take: 1, select: { startsAtUtc: true } },
+        _count: { select: { appointments: { where: visitFilter } } }
+      }
     }),
-    prisma.client.count({ where })
+    prisma.client.count({ where }),
+    prisma.tag.findMany({ where: { clients: { some: {} } }, orderBy: { name: "asc" } }),
+    prisma.clinicSettings.findFirst({ select: { timezone: true } })
   ]);
+  const timezone = settings?.timezone ?? "Asia/Chita";
+  const now = new Date();
 
   const columns: Column<ClientRow>[] = [
     {
       key: "name",
-      header: "Имя",
-      className: "font-medium",
+      header: "Клиент",
       cell: (client) => (
-        <Link href={`/admin/clients/${client.id}`} className="text-primary hover:underline">
-          {client.firstName} {client.lastName ?? ""}
+        <Link href={`/admin/clients/${client.id}`} className="font-medium hover:underline">
+          {`${client.firstName} ${client.lastName ?? ""}`.trim()}
         </Link>
       )
     },
-    { key: "phone", header: "Телефон", className: "whitespace-nowrap", cell: (client) => client.phone },
     {
-      key: "email",
-      header: "Email",
-      cell: (client) => client.email ?? <span className="text-muted-foreground">—</span>
+      key: "phone",
+      header: "Телефон",
+      className: "whitespace-nowrap",
+      cell: (client) => (
+        <a href={`tel:${client.phone.replace(/[^\d+]/g, "")}`} className="hover:underline">
+          {client.phone}
+        </a>
+      )
     },
     {
       key: "tags",
@@ -146,39 +117,44 @@ export default async function ClientsPage({
         </div>
       )
     },
-    { key: "leads", header: "Заявки", align: "right", className: "tabular-nums", cell: (client) => client._count.leads },
     {
       key: "appointments",
-      header: "Записи",
+      header: "Записей",
       align: "right",
       className: "tabular-nums",
       cell: (client) => client._count.appointments
     },
     {
+      key: "last",
+      header: "Последняя запись",
+      className: "whitespace-nowrap",
+      cell: (client) => {
+        const last = client.appointments[0]?.startsAtUtc;
+        if (!last) return <span className="text-muted-foreground">—</span>;
+        return (
+          <span>
+            {formatClinicDate(last, timezone)}
+            {last > now && <span className="ml-2 text-xs text-emerald-600">предстоит</span>}
+          </span>
+        );
+      }
+    },
+    {
       key: "created",
-      header: "Создан",
+      header: "В базе с",
       className: "whitespace-nowrap text-muted-foreground",
-      cell: (client) => client.createdAt.toLocaleDateString("ru-RU")
+      cell: (client) => formatClinicDate(client.createdAt, timezone)
     }
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <PageHeader
         icon={Users}
         title="Клиенты"
-        description={`Всего: ${total}`}
+        description={`Найдено: ${total}`}
         actions={
           <>
-            {canCreate && (
-              <Link
-                href="/admin/clients/new"
-                className="inline-flex h-10 items-center gap-2 rounded-md bg-primary px-3.5 text-sm font-medium text-primary-foreground shadow-sm hover:brightness-95"
-              >
-                <UserPlus className="h-4 w-4" />
-                Добавить клиента
-              </Link>
-            )}
             {canExport && (
               <a
                 href="/api/admin/export/clients"
@@ -188,29 +164,54 @@ export default async function ClientsPage({
                 Экспорт CSV
               </a>
             )}
+            {canWrite && (
+              <ClientFormPanel
+                triggerVariant="primary"
+                trigger={
+                  <>
+                    <UserPlus className="h-4 w-4" />
+                    Новый клиент
+                  </>
+                }
+              />
+            )}
           </>
         }
       />
 
-      <ListFilters action="/admin/clients" fields={filterFields} active={filtersActive} />
+      <ListFilters
+        basePath="/admin/clients"
+        values={{ q: query || undefined, tag }}
+        fields={[
+          { kind: "search", name: "q", placeholder: "Имя, телефон или email" },
+          ...(tags.length > 0
+            ? [
+                {
+                  kind: "select" as const,
+                  name: "tag",
+                  label: "Все теги",
+                  options: tags.map((item) => ({ value: item.id, label: item.name }))
+                }
+              ]
+            : [])
+        ]}
+      />
 
       {clients.length === 0 ? (
         <EmptyState
           icon={Users}
-          title={filtersActive ? "Ничего не найдено" : "Клиентов пока нет"}
-          description={
-            filtersActive ? "Измените фильтры." : "Они появятся после первой заявки или записи."
-          }
+          title={query || tag ? "Ничего не найдено" : "Клиентов пока нет"}
+          description={query || tag ? "Измените запрос или сбросьте фильтры." : "Добавьте первого клиента кнопкой «Новый клиент»."}
         />
       ) : (
         <>
-          <DataTable columns={columns} rows={clients} getRowKey={(client) => client.id} minWidth={900} />
+          <DataTable columns={columns} rows={clients} getRowKey={(client) => client.id} minWidth={860} />
           <Pagination
             page={page}
             pageSize={PAGE_SIZE}
             total={total}
             basePath="/admin/clients"
-            params={{ q: query, tag: tagId, channel: channelId, debt: withDebt ? "1" : undefined }}
+            params={{ q: query, tag }}
           />
         </>
       )}

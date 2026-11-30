@@ -8,9 +8,10 @@ import { jsonError, jsonOk } from "@/lib/http";
 export async function POST(request: Request) {
   try {
     const user = await requireUser(permissions.leadsWrite);
-    const input = adminLeadSchema.parse(await request.json());
+    const body = await request.json();
+    const input = adminLeadSchema.parse({ ...body, comment: body.comment, internalComment: body.internalComment ?? body.comment });
     const lead = await createAdminLead(input, user.id, await clinicTimezone());
-    return jsonOk({ lead: { id: lead.id, publicNumber: lead.publicNumber } }, { status: 201 });
+    return jsonOk({ leadId: lead.id, publicNumber: lead.publicNumber, lead: { id: lead.id, publicNumber: lead.publicNumber } }, { status: 201 });
   } catch (error) {
     return jsonError(error);
   }

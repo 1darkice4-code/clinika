@@ -25,7 +25,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     const { operatorIds, ...data } = input;
     if (data.slug) {
       const existing = await prisma.resource.findUnique({ where: { slug: data.slug } });
-      if (existing && existing.id !== id) throw new ConflictError("Ресурс с таким slug уже существует");
+      if (existing && existing.id !== id) throw new ConflictError("Аппарат с таким названием уже есть");
     }
     if (operatorIds) await assertOperatorsExist(operatorIds);
 

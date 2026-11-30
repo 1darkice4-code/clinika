@@ -1,79 +1,80 @@
-import { CalendarClock, CalendarPlus } from "lucide-react";
-import type { Prisma } from "@prisma/client/index";
+import Link from "next/link";
+import { CalendarClock, Plus } from "lucide-react";
+import type { AppointmentStatus, Prisma } from "@prisma/client/index";
 import { permissions } from "@/config/permissions";
-import { AppointmentControls } from "@/components/admin/appointment-controls";
-import { EmptyState } from "@/components/admin/empty-state";
-import { ListFilters, type FilterField } from "@/components/admin/list-filters";
-import { clinicTimezone } from "@/domain/booking/admin-booking-options";
-import {
-  APPOINTMENT_STATUS_FILTERS,
-  appointmentFilterWhere,
-  appointmentStatusFilterKeys,
-  type AppointmentFilters
-} from "@/domain/crm/list-filters";
-import { dateKeyParam, firstParam, oneOf, pageParam, type SearchParamValue } from "@/lib/search-params";
-import { PageHeader } from "@/components/admin/page-header";
 import { DataTable, type Column } from "@/components/admin/data-table";
+import { EmptyState } from "@/components/admin/empty-state";
+import { ListFilters } from "@/components/admin/list-filters";
+import { NewAppointmentButton } from "@/components/admin/new-appointment-button";
+import { OpenAppointmentButton } from "@/components/admin/open-appointment-button";
+import { PageHeader } from "@/components/admin/page-header";
 import { Pagination } from "@/components/admin/pagination";
 import { Badge } from "@/components/ui/badge";
 import { getCurrentUser } from "@/domain/auth/auth.service";
-import { assertPermission } from "@/domain/auth/rbac";
+import { AccessDenied } from "@/components/admin/access-denied";
+import { can } from "@/domain/auth/rbac";
 import { performerLabel } from "@/domain/appointment/appointment-labels";
+import { sourceLabel } from "@/domain/crm/source-labels";
 import { appointmentStatusClasses, appointmentStatusLabels } from "@/domain/crm/status-labels";
 import { LASER_COMBO } from "@/domain/service/laser-combo";
-import { formatClinicDateTime } from "@/lib/date-time";
+import { localDateTimeToUtc } from "@/lib/date-time";
 import { prisma } from "@/lib/prisma";
-import Link from "next/link";
+import { addDaysKey, clinicTodayKey } from "@/lib/week";
 
 const PAGE_SIZE = 50;
+
+const periods = [
+  { value: "upcoming", label: "Предстоящие" },
+  { value: "today", label: "Сегодня" },
+  { value: "tomorrow", label: "Завтра" },
+  { value: "week", label: "7 дней" },
+  { value: "past", label: "Прошедшие" },
+  { value: "all", label: "Все" }
+];
 
 type AppointmentRow = Prisma.AppointmentGetPayload<{
   include: { client: true; service: true; specialist: true; resource: true };
 }>;
 
+function searchWhere(query: string): Prisma.AppointmentWhereInput {
+  if (!query) return {};
+  const digits = query.replace(/\D/g, "");
+  const phoneDigits = digits.length > 1 && /^[78]/.test(digits) ? digits.slice(1) : digits;
+  return {
+    OR: [
+      { publicNumber: { contains: query, mode: "insensitive" } },
+      { client: { firstName: { contains: query, mode: "insensitive" } } },
+      { client: { lastName: { contains: query, mode: "insensitive" } } },
+      ...(phoneDigits.length >= 3 ? [{ client: { normalizedPhone: { contains: phoneDigits } } }] : [])
+    ]
+  };
+}
+
 export default async function AppointmentsPage({
   searchParams
 }: {
-  searchParams: Promise<Record<string, SearchParamValue>>;
+  searchParams: Promise<Record<string, string | undefined>>;
 }) {
   const user = await getCurrentUser();
-  assertPermission(user, permissions.appointmentsRead);
+  if (!can(user, permissions.appointmentsRead)) return <AccessDenied />;
   const canWrite = Boolean(user?.permissions.includes(permissions.appointmentsWrite));
-  const specialistScoped =
-    Boolean(user?.roles.includes("SPECIALIST")) &&
-    !user?.permissions.includes(permissions.appointmentsWrite);
+  const specialistScoped = Boolean(user?.roles.includes("SPECIALIST")) && !canWrite;
 
   const params = await searchParams;
-  const campaign = firstParam(params.campaign);
-  const pilot = campaign === LASER_COMBO.campaign;
-  const page = pageParam(params.page);
-  const filters: AppointmentFilters = {
-    q: firstParam(params.q),
-    status: oneOf(params.status, appointmentStatusFilterKeys),
-    from: dateKeyParam(params.from),
-    to: dateKeyParam(params.to),
-    specialistId: specialistScoped ? "" : firstParam(params.specialistId),
-    serviceId: firstParam(params.serviceId)
-  };
-  const filtersActive = Object.values(filters).some(Boolean);
-  const timezone = await clinicTimezone();
+  const pilot = params.campaign === LASER_COMBO.campaign;
+  const page = Math.max(1, Number(params.page) || 1);
+  const query = (params.q ?? "").trim();
+  const date = params.date && /^\d{4}-\d{2}-\d{2}$/.test(params.date) ? params.date : undefined;
+  const period = periods.some((item) => item.value === params.period) ? params.period! : "upcoming";
+  // UNRESOLVED — прошедшие визиты, у которых не отмечен итог (пришёл/не пришёл/оказана).
+  const status =
+    params.status === "UNRESOLVED" || (params.status && params.status in appointmentStatusLabels)
+      ? (params.status as AppointmentStatus | "UNRESOLVED")
+      : undefined;
+  const performer = specialistScoped ? undefined : params.performer;
 
-  const where: Prisma.AppointmentWhereInput = {
-    deletedAt: null,
-    ...appointmentFilterWhere(filters, timezone),
-    ...(pilot ? { service: { slug: LASER_COMBO.slug }, attribution: { utmCampaign: campaign } } : {}),
-    ...(specialistScoped ? { specialistId: user?.specialistId ?? "__none__" } : {})
-  };
-
-  const [appointments, total, specialists, services, resourcesWithOperators, served] = await Promise.all([
-    prisma.appointment.findMany({
-      where,
-      orderBy: { startsAtUtc: "desc" },
-      skip: (page - 1) * PAGE_SIZE,
-      take: PAGE_SIZE,
-      include: { client: true, service: true, specialist: true, resource: true }
-    }),
-    prisma.appointment.count({ where }),
+  const [settings, specialists, resources] = await Promise.all([
+    prisma.clinicSettings.findFirst({ select: { timezone: true } }),
     specialistScoped
       ? Promise.resolve([])
       : prisma.specialist.findMany({
@@ -81,108 +82,108 @@ export default async function AppointmentsPage({
           orderBy: [{ sortOrder: "asc" }, { lastName: "asc" }],
           select: { id: true, firstName: true, lastName: true }
         }),
-    prisma.service.findMany({
-      where: { deletedAt: null, appointments: { some: {} } },
-      orderBy: [{ category: { sortOrder: "asc" } }, { sortOrder: "asc" }],
-      select: { id: true, name: true }
+    specialistScoped
+      ? Promise.resolve([])
+      : prisma.resource.findMany({ where: { deletedAt: null }, select: { id: true, name: true } })
+  ]);
+  const timezone = settings?.timezone ?? "Asia/Chita";
+  const today = clinicTodayKey(timezone);
+  const dayStart = (key: string) => localDateTimeToUtc(key, "00:00", timezone);
+
+  // Конкретная дата важнее вкладки периода.
+  let range: Prisma.DateTimeFilter | undefined;
+  let ascending = true;
+  if (date) range = { gte: dayStart(date), lt: dayStart(addDaysKey(date, 1)) };
+  else if (period === "today") range = { gte: dayStart(today), lt: dayStart(addDaysKey(today, 1)) };
+  else if (period === "tomorrow") range = { gte: dayStart(addDaysKey(today, 1)), lt: dayStart(addDaysKey(today, 2)) };
+  else if (period === "week") range = { gte: dayStart(today), lt: dayStart(addDaysKey(today, 7)) };
+  else if (period === "upcoming") range = { gte: dayStart(today) };
+  else if (period === "past") {
+    range = { lt: dayStart(today) };
+    ascending = false;
+  } else ascending = false;
+
+  const where: Prisma.AppointmentWhereInput = {
+    deletedAt: null,
+    ...(range ? { startsAtUtc: range } : {}),
+    ...(status === "UNRESOLVED"
+      ? { status: { in: ["PENDING_CONFIRMATION", "CONFIRMED", "ARRIVED"] }, endsAtUtc: { lt: new Date() } }
+      : status
+        ? { status }
+        : {}),
+    ...(performer?.startsWith("s:") ? { specialistId: performer.slice(2) } : {}),
+    ...(performer?.startsWith("r:") ? { resourceId: performer.slice(2) } : {}),
+    ...(pilot ? { service: { slug: LASER_COMBO.slug }, attribution: { utmCampaign: params.campaign } } : {}),
+    ...(specialistScoped ? { specialistId: user?.specialistId ?? "__none__" } : {}),
+    ...searchWhere(query)
+  };
+
+  const [appointments, total, served] = await Promise.all([
+    prisma.appointment.findMany({
+      where,
+      orderBy: { startsAtUtc: ascending ? "asc" : "desc" },
+      skip: (page - 1) * PAGE_SIZE,
+      take: PAGE_SIZE,
+      include: { client: true, service: true, specialist: true, resource: true }
     }),
-    prisma.resource.findMany({
-      where: { deletedAt: null },
-      include: {
-        operators: {
-          where: { isActive: true, specialist: { isActive: true, deletedAt: null } },
-          include: { specialist: { select: { id: true, firstName: true, lastName: true } } }
-        }
-      }
-    }),
+    prisma.appointment.count({ where }),
     pilot
       ? prisma.appointment.count({ where: { ...where, status: { in: ["ARRIVED", "COMPLETED"] } } })
       : null
   ]);
 
-  const filterFields: FilterField[] = [
-    {
-      type: "search",
-      name: "q",
-      label: "Клиент или номер",
-      value: filters.q,
-      placeholder: "Имя, телефон, A-…"
-    },
-    {
-      type: "select",
-      name: "status",
-      label: "Статус",
-      value: filters.status,
-      options: appointmentStatusFilterKeys.map((key) => ({
-        value: key,
-        label: APPOINTMENT_STATUS_FILTERS[key].label
-      }))
-    },
-    { type: "date", name: "from", label: "С", value: filters.from },
-    { type: "date", name: "to", label: "По", value: filters.to },
-    ...(specialistScoped
-      ? []
-      : [
-          {
-            type: "select" as const,
-            name: "specialistId",
-            label: "Исполнитель",
-            value: filters.specialistId,
-            options: specialists.map((item) => ({
-              value: item.id,
-              label: `${item.firstName} ${item.lastName}`
-            }))
-          }
-        ]),
-    {
-      type: "select",
-      name: "serviceId",
-      label: "Услуга",
-      value: filters.serviceId,
-      options: services.map((item) => ({ value: item.id, label: item.name }))
-    }
-  ];
-
-  // Кандидаты в операторы по каждому аппарату — для выпадашки назначения в записи.
-  const operatorsByResource = new Map(
-    resourcesWithOperators.map((resource) => [
-      resource.id,
-      resource.operators.map((operator) => ({
-        id: operator.specialistId,
-        label: `${operator.specialist.firstName} ${operator.specialist.lastName}`
-      }))
-    ])
-  );
+  const dayFormat = new Intl.DateTimeFormat("ru-RU", {
+    timeZone: timezone,
+    weekday: "short",
+    day: "numeric",
+    month: "short"
+  });
+  const yearFormat = new Intl.DateTimeFormat("ru-RU", { timeZone: timezone, year: "numeric" });
+  const timeFormat = new Intl.DateTimeFormat("ru-RU", { timeZone: timezone, hour: "2-digit", minute: "2-digit" });
+  const thisYear = yearFormat.format(new Date());
 
   const columns: Column<AppointmentRow>[] = [
     {
-      key: "number",
-      header: "Номер",
-      className: "font-medium tabular-nums",
+      key: "time",
+      header: "Когда",
+      className: "whitespace-nowrap",
+      cell: (appointment) => {
+        const year = yearFormat.format(appointment.startsAtUtc);
+        return (
+          <OpenAppointmentButton appointmentId={appointment.id} className="group">
+            <span className="block text-base font-semibold tabular-nums group-hover:underline">
+              {timeFormat.format(appointment.startsAtUtc)}
+            </span>
+            <span className="block text-xs text-muted-foreground">
+              {dayFormat.format(appointment.startsAtUtc)}
+              {year !== thisYear ? ` ${year}` : ""}
+            </span>
+          </OpenAppointmentButton>
+        );
+      }
+    },
+    {
+      key: "client",
+      header: "Клиент",
       cell: (appointment) => (
-        <Link href={`/admin/appointments/${appointment.id}`} className="text-primary hover:underline">
-          {appointment.publicNumber}
-        </Link>
+        <span>
+          <span className="block font-medium">
+            {`${appointment.client.firstName} ${appointment.client.lastName ?? ""}`.trim()}
+          </span>
+          <span className="block whitespace-nowrap text-xs text-muted-foreground">{appointment.client.phone}</span>
+        </span>
       )
     },
-    { key: "client", header: "Клиент", cell: (appointment) => appointment.client.firstName },
-    { key: "service", header: "Услуга", cell: (appointment) => appointment.service.name },
     {
-      key: "source",
-      header: "Источник",
-      className: "max-w-40 break-words",
-      cell: (appointment) => appointment.source ?? "—"
-    },
-    {
-      key: "specialist",
-      header: "Исполнитель",
-      cell: (appointment) => performerLabel(appointment)
-    },
-    {
-      key: "time",
-      header: "Время",
-      className: "whitespace-nowrap tabular-nums",
-      cell: (appointment) => formatClinicDateTime(appointment.startsAtUtc, timezone)
+      key: "service",
+      header: "Услуга и исполнитель",
+      className: "max-w-sm",
+      cell: (appointment) => (
+        <span>
+          <span className="block">{appointment.service.name}</span>
+          <span className="block text-xs text-muted-foreground">{performerLabel(appointment)}</span>
+        </span>
+      )
     },
     {
       key: "status",
@@ -194,66 +195,99 @@ export default async function AppointmentsPage({
       )
     },
     {
+      key: "source",
+      header: "Источник",
+      className: "max-w-40 break-words text-muted-foreground",
+      cell: (appointment) => sourceLabel(appointment.source)
+    },
+    {
       key: "actions",
-      header: "Действия",
-      hidden: !canWrite,
+      header: "",
+      align: "right",
       cell: (appointment) => (
-        <AppointmentControls
+        <OpenAppointmentButton
           appointmentId={appointment.id}
-          currentStatus={appointment.status}
-          startsAtUtc={appointment.startsAtUtc.toISOString()}
-          timezone={appointment.clinicTimezone}
-          operatorOptions={
-            appointment.resourceId ? operatorsByResource.get(appointment.resourceId) ?? [] : undefined
-          }
-          currentOperatorId={appointment.specialistId}
-        />
+          className="rounded-md border bg-card px-3 py-1.5 text-sm font-medium hover:bg-muted"
+        >
+          {canWrite ? "Открыть" : "Подробнее"}
+        </OpenAppointmentButton>
       )
     }
   ];
 
+  const filterValues = {
+    period: date || period === "upcoming" ? undefined : period,
+    date,
+    status,
+    performer,
+    q: query || undefined,
+    campaign: pilot ? params.campaign : undefined
+  };
+  const filtered = Boolean(date || status || performer || query);
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <PageHeader
         icon={CalendarClock}
         title="Записи"
-        description="Подтверждайте визиты, отмечайте результат и переносите запись на свободный слот."
+        description={`Найдено: ${total}. Откройте запись, чтобы подтвердить визит, перенести или отменить.`}
         actions={
-          canWrite && (
-            <Link
-              href="/admin/appointments/new"
-              className="inline-flex h-11 items-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground shadow-sm hover:brightness-95"
-            >
-              <CalendarPlus className="h-4 w-4" />
-              Новая запись
-            </Link>
-          )
+          <NewAppointmentButton>
+            <Plus className="h-4 w-4" />
+            Новая запись
+          </NewAppointmentButton>
         }
       />
-      <div className="flex flex-wrap items-center gap-3">
+      <ListFilters
+        basePath="/admin/appointments"
+        values={filterValues}
+        tabs={date ? undefined : { name: "period", options: periods }}
+        fields={[
+          { kind: "search", name: "q", placeholder: "Имя, телефон или номер записи" },
+          { kind: "date", name: "date", label: "Конкретная дата" },
+          {
+            kind: "select",
+            name: "status",
+            label: "Все статусы",
+            options: [
+              { value: "UNRESOLVED", label: "Без отметки итога" },
+              ...Object.entries(appointmentStatusLabels).map(([value, label]) => ({ value, label }))
+            ]
+          },
+          ...(specialistScoped
+            ? []
+            : [
+                {
+                  kind: "select" as const,
+                  name: "performer",
+                  label: "Все исполнители",
+                  options: [
+                    ...specialists.map((item) => ({
+                      value: `s:${item.id}`,
+                      label: `${item.firstName} ${item.lastName}`
+                    })),
+                    ...resources.map((item) => ({ value: `r:${item.id}`, label: item.name }))
+                  ]
+                }
+              ])
+        ]}
+      />
+      <p className="text-sm text-muted-foreground">
+        {pilot && served !== null && (
+          <>Только записи по комплексу из рекламной кампании: всего {total}, пришли на визит — {served}. </>
+        )}
         <Link
-          href={pilot ? "/admin/appointments" : `/admin/appointments?campaign=${LASER_COMBO.campaign}`}
-          className="rounded-md border bg-card px-3 py-2 text-sm font-medium hover:bg-muted"
+          href={pilot ? "/admin/appointments" : `/admin/appointments?period=all&campaign=${LASER_COMBO.campaign}`}
+          className="font-medium text-primary hover:underline"
         >
-          {pilot ? "Все записи" : "Записи по комплексу из кампании"}
+          {pilot ? "Показать все записи" : "Записи по комплексу из рекламной кампании"}
         </Link>
-        {served !== null && (
-          <p className="text-sm text-muted-foreground">
-            Записей по кампании — {total}. Пришли на визит — {served}.
-          </p>
-        )}
-        {filtersActive && !pilot && (
-          <p className="text-sm text-muted-foreground">Найдено записей: {total}</p>
-        )}
-      </div>
-      <ListFilters action="/admin/appointments" fields={filterFields} active={filtersActive} />
+      </p>
       {appointments.length === 0 ? (
         <EmptyState
           icon={CalendarClock}
-          title={filtersActive ? "Ничего не найдено" : "Записей пока нет"}
-          description={
-            filtersActive ? "Измените фильтры." : "Подтверждённые визиты появятся здесь."
-          }
+          title={filtered ? "Ничего не найдено" : "Записей нет"}
+          description={filtered ? "Измените фильтры или сбросьте их." : "На выбранный период записей нет."}
         />
       ) : (
         <>
@@ -261,14 +295,14 @@ export default async function AppointmentsPage({
             columns={columns}
             rows={appointments}
             getRowKey={(appointment) => appointment.id}
-            minWidth={1040}
+            minWidth={900}
           />
           <Pagination
             page={page}
             pageSize={PAGE_SIZE}
             total={total}
             basePath="/admin/appointments"
-            params={{ ...(pilot ? { campaign } : {}), ...filters }}
+            params={filterValues}
           />
         </>
       )}

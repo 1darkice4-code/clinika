@@ -31,7 +31,12 @@ export async function POST(request: Request) {
     const input = schema.parse(await request.json());
     const slug = slugify(input.slug || `${input.firstName}-${input.lastName}`, "specialist");
     const existing = await prisma.specialist.findUnique({ where: { slug } });
-    if (existing) throw new ConflictError("Специалист с таким slug уже существует");
+    if (existing) throw new ConflictError("Специалист с таким адресом страницы уже есть — измените адрес");
+
+    if (input.userId) {
+      const linked = await prisma.specialist.findFirst({ where: { userId: input.userId }, select: { id: true } });
+      if (linked) throw new ConflictError("Эта учётная запись уже привязана к другому специалисту");
+    }
 
     const specialist = await prisma.$transaction(async (tx) => {
       const created = await tx.specialist.create({

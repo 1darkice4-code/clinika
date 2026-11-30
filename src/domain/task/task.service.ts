@@ -1,122 +1,84 @@
 import type { Prisma } from "@prisma/client/index";
 import { z } from "zod";
 import { permissions } from "@/config/permissions";
-import { writeAudit } from "@/domain/audit/audit.service";
-import type { AuthUser } from "@/domain/auth/rbac";
+import { hasPermission, type AuthUser } from "@/domain/auth/rbac";
 import { localDateTimeToUtc } from "@/lib/date-time";
-import { ForbiddenError, NotFoundError } from "@/lib/errors";
+import { NotFoundError, ValidationError } from "@/lib/errors";
 
-export const taskSchema = z.object({
-  title: z.string().trim().min(2, "Опишите задачу").max(200),
-  description: z.string().trim().max(2000).optional().or(z.literal("")),
-  dueDate: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/)
-    .optional()
-    .or(z.literal("")),
-  dueTime: z
-    .string()
-    .regex(/^([01]\d|2[0-3]):[0-5]\d$/)
-    .optional()
-    .or(z.literal("")),
-  assignedUserId: z.string().min(1).nullable().optional(),
+/** Время, которое ставится задаче «на день» без конкретного часа. */
+export const END_OF_DAY = "23:59";
+
+const dateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Некорректная дата");
+const timeSchema = z.string().regex(/^\d{2}:\d{2}$/, "Некорректное время");
+
+export const taskFieldsSchema = z.object({
+  title: z.string().trim().min(1, "Опишите задачу").max(200),
+  description: z.string().trim().max(2000).optional(),
+  dueDate: dateSchema.optional().or(z.literal("")),
+  dueTime: timeSchema.optional().or(z.literal("")),
+  assignedUserId: z.string().min(1).nullable().optional()
+});
+
+export const createTaskSchema = taskFieldsSchema.extend({
   clientId: z.string().min(1).nullable().optional(),
   leadId: z.string().min(1).nullable().optional(),
   appointmentId: z.string().min(1).nullable().optional()
 });
 
-export const taskUpdateSchema = z.object({
-  status: z.enum(["OPEN", "DONE", "CANCELLED"]).optional(),
-  assignedUserId: z.string().min(1).nullable().optional(),
-  dueDate: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/)
-    .nullable()
-    .optional(),
-  dueTime: z
-    .string()
-    .regex(/^([01]\d|2[0-3]):[0-5]\d$/)
-    .optional()
+export const updateTaskSchema = taskFieldsSchema.partial().extend({
+  status: z.enum(["OPEN", "DONE", "CANCELLED"]).optional()
 });
 
-type Db = Prisma.TransactionClient;
-
-/** Сотрудник видит и меняет все задачи, если работает с клиентами; иначе — только свои. */
-export function canManageAllTasks(user: AuthUser) {
-  return user.permissions.includes(permissions.clientsWrite);
+/** Ставить и править задачи может тот, кто работает с клиентами, заявками или записями. */
+export function canManageTasks(user: AuthUser | null): boolean {
+  return (
+    hasPermission(user, permissions.leadsWrite) ||
+    hasPermission(user, permissions.appointmentsWrite) ||
+    hasPermission(user, permissions.clientsWrite)
+  );
 }
 
-export async function createTask(
-  tx: Db,
-  input: z.infer<typeof taskSchema>,
-  user: AuthUser,
-  timezone: string
-) {
-  const assignedUserId = canManageAllTasks(user) ? (input.assignedUserId ?? null) : user.id;
-  if (
-    input.clientId &&
-    !(await tx.client.findFirst({ where: { id: input.clientId, deletedAt: null } }))
-  ) {
-    throw new NotFoundError("Клиент не найден");
+/** Срок задачи: дата без времени означает «до конца дня» в часовом поясе клиники. */
+export function dueAtFromInput(date: string | undefined, time: string | undefined, timezone: string): Date | null {
+  if (!date) {
+    if (time) throw new ValidationError("Укажите дату, к которой нужно сделать задачу");
+    return null;
   }
-  const dueAt = input.dueDate
-    ? localDateTimeToUtc(input.dueDate, input.dueTime || "12:00", timezone)
-    : null;
-  const task = await tx.task.create({
-    data: {
-      title: input.title,
-      description: input.description || null,
-      dueAt,
-      assignedUserId,
-      createdByUserId: user.id,
-      clientId: input.clientId ?? null,
-      leadId: input.leadId ?? null,
-      appointmentId: input.appointmentId ?? null
-    }
-  });
-  await writeAudit({
-    tx,
-    userId: user.id,
-    action: "task.create",
-    entityType: "Task",
-    entityId: task.id,
-    description: `Задача: ${task.title}`
-  });
-  return task;
+  return localDateTimeToUtc(date, time || END_OF_DAY, timezone);
 }
 
-export async function updateTask(
-  tx: Db,
-  id: string,
-  input: z.infer<typeof taskUpdateSchema>,
-  user: AuthUser,
-  timezone: string
+/** Связанные сущности задачи: клиент подтягивается из заявки или записи сам. */
+export async function resolveTaskLinks(
+  tx: Prisma.TransactionClient,
+  input: { clientId?: string | null; leadId?: string | null; appointmentId?: string | null }
 ) {
-  const task = await tx.task.findUnique({ where: { id } });
-  if (!task) throw new NotFoundError("Задача не найдена");
-  if (!canManageAllTasks(user) && task.assignedUserId !== user.id)
-    throw new ForbiddenError("Это не ваша задача");
-  const updated = await tx.task.update({
-    where: { id },
-    data: {
-      status: input.status,
-      assignedUserId: canManageAllTasks(user) ? input.assignedUserId : undefined,
-      dueAt:
-        input.dueDate === undefined
-          ? undefined
-          : input.dueDate
-            ? localDateTimeToUtc(input.dueDate, input.dueTime || "12:00", timezone)
-            : null
-    }
-  });
-  await writeAudit({
-    tx,
-    userId: user.id,
-    action: "task.update",
-    entityType: "Task",
-    entityId: id,
-    description:
-      input.status === "DONE" ? `Задача выполнена: ${task.title}` : `Задача изменена: ${task.title}`
-  });
-  return updated;
+  let clientId = input.clientId ?? null;
+  if (input.leadId) {
+    const lead = await tx.lead.findUnique({ where: { id: input.leadId }, select: { clientId: true } });
+    if (!lead) throw new NotFoundError("Заявка не найдена");
+    clientId ??= lead.clientId;
+  }
+  if (input.appointmentId) {
+    const appointment = await tx.appointment.findFirst({
+      where: { id: input.appointmentId, deletedAt: null },
+      select: { clientId: true }
+    });
+    if (!appointment) throw new NotFoundError("Запись не найдена");
+    clientId ??= appointment.clientId;
+  }
+  if (clientId && !input.leadId && !input.appointmentId) {
+    const client = await tx.client.findFirst({ where: { id: clientId, deletedAt: null }, select: { id: true } });
+    if (!client) throw new NotFoundError("Клиент не найден");
+  }
+  return { clientId, leadId: input.leadId ?? null, appointmentId: input.appointmentId ?? null };
 }
+
+export async function assertAssignee(tx: Prisma.TransactionClient, userId: string) {
+  const assignee = await tx.user.findFirst({
+    where: { id: userId, status: "ACTIVE", deletedAt: null },
+    select: { id: true }
+  });
+  if (!assignee) throw new ValidationError("Ответственный не найден или отключён");
+}
+
+export { createTask, updateTask, taskSchema, taskUpdateSchema, canManageAllTasks } from "./legacy-task.service";

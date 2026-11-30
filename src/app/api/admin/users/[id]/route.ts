@@ -27,10 +27,17 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     const { id } = await context.params;
     const input = schema.parse(await request.json());
     const { password, roleCodes, ...data } = input;
+    // Защита от случайной блокировки: себя нельзя закрыть или лишить роли владельца.
+    if (actor?.id === id) {
+      if (data.status && data.status !== "ACTIVE") throw new ConflictError("Нельзя закрыть доступ самому себе");
+      if (roleCodes && actor.roles.includes("OWNER") && !roleCodes.includes("OWNER")) {
+        throw new ConflictError("Нельзя снять роль владельца с самого себя");
+      }
+    }
     if (data.email) {
       const existing = await prisma.user.findUnique({ where: { email: data.email } });
       if (existing && existing.id !== id)
-        throw new ConflictError("Пользователь с таким email уже существует");
+        throw new ConflictError("Пользователь с таким email уже есть");
     }
 
     const user = await prisma.$transaction(async (tx) => {

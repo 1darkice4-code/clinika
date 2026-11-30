@@ -3,6 +3,7 @@ import {
   BadgeRussianRuble,
   BarChart3,
   Bell,
+  MessageSquareQuote,
   Boxes,
   CalendarClock,
   CalendarDays,
@@ -81,6 +82,7 @@ export const adminNavGroups: AdminNavGroup[] = [
       { href: "/admin/resources", label: "Аппараты", icon: Zap, permission: permissions.contentRead },
       { href: "/admin/schedule", label: "Расписание", icon: CalendarClock, permission: permissions.scheduleRead },
       { href: "/admin/inventory", label: "Склад", icon: Boxes, permission: permissions.inventoryRead },
+      { href: "/admin/reviews", label: "Отзывы", icon: MessageSquareQuote, permission: permissions.contentRead },
       { href: "/admin/content", label: "Контент", icon: WandSparkles, permission: permissions.contentRead }
     ]
   },

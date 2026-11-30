@@ -8,6 +8,7 @@ import { assertResourceExists } from "@/app/api/admin/resources/validate";
 import { ConflictError, NotFoundError } from "@/lib/errors";
 import { jsonError, jsonOk } from "@/lib/http";
 import { prisma } from "@/lib/prisma";
+import { syncServiceSpecialists } from "@/domain/catalog/specialist-services";
 
 const schema = z.object({
   categoryId: z.string().min(1).optional(),
@@ -25,7 +26,9 @@ const schema = z.object({
   isActive: z.boolean().optional(),
   isFeatured: z.boolean().optional(),
   sortOrder: z.number().int().optional(),
-  requiresResourceId: z.string().min(1).nullable().optional()
+  requiresResourceId: z.string().min(1).nullable().optional(),
+  /** Кто оказывает услугу; для услуг на аппарате не используется. */
+  specialistIds: z.array(z.string().min(1)).optional()
 });
 
 export async function PATCH(request: Request, context: { params: Promise<{ id: string }> }) {
@@ -33,10 +36,12 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     const user = await getCurrentUser();
     assertPermission(user, permissions.contentWrite);
     const { id } = await context.params;
-    const input = schema.parse(await request.json());
+    const { specialistIds, ...input } = schema.parse(await request.json());
     if (input.slug) {
       const existing = await prisma.service.findUnique({ where: { slug: input.slug } });
-      if (existing && existing.id !== id) throw new ConflictError("Услуга с таким slug уже существует");
+      if (existing && existing.id !== id) {
+        throw new ConflictError("Услуга с таким адресом страницы уже есть — измените адрес");
+      }
     }
     await assertResourceExists(input.requiresResourceId);
 
@@ -45,6 +50,9 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
       if (!before) throw new NotFoundError("Услуга не найдена");
       assertPriceFieldsUnchanged(user, before, input);
       const service = await tx.service.update({ where: { id }, data: input });
+      if (!service.requiresResourceId && specialistIds) {
+        await syncServiceSpecialists(tx, id, specialistIds);
+      }
       await writeAudit({
         tx,
         userId: user?.id,
