@@ -63,6 +63,7 @@ async function seedRoles() {
     "settings.write",
     "finance.read",
     "finance.write",
+    "finance.reports",
     "marketing.read",
     "marketing.write",
     "tasks.read",
@@ -93,6 +94,8 @@ async function seedRoles() {
           ![
             "users.manage",
             "roles.manage",
+            "clients.export",
+            "finance.reports",
             "payroll.manage",
             "protocols.read",
             "protocols.write"

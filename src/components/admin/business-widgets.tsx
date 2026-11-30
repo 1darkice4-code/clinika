@@ -54,6 +54,7 @@ async function laserLoad(timezone: string, today: string) {
 /** Второй ряд показателей на главной: деньги, загрузка аппарата и кому написать сегодня. */
 export async function BusinessWidgets({ user, timezone }: { user: AuthUser; timezone: string }) {
   const canFinance = hasPermission(user, permissions.financeRead);
+  const canReports = hasPermission(user, permissions.financeReports);
   const canRetention =
     hasPermission(user, permissions.clientsRead) &&
     hasPermission(user, permissions.appointmentsWrite);
@@ -71,7 +72,7 @@ export async function BusinessWidgets({ user, timezone }: { user: AuthUser; time
           where: { paidAt: { gte: todayRange.startUtc, lt: todayRange.endUtc } }
         })
       : Promise.resolve([]),
-    canFinance
+    canReports
       ? prisma.payment.findMany({ where: { paidAt: { gte: month.startUtc, lt: month.endUtc } } })
       : Promise.resolve([]),
     canLoad ? laserLoad(timezone, today) : Promise.resolve(null),
@@ -90,14 +91,16 @@ export async function BusinessWidgets({ user, timezone }: { user: AuthUser; time
             tone="success"
             href="/admin/finance"
           />
-          <StatCard
-            label="Выручка за месяц"
-            value={formatRub(netPaid(monthPayments))}
-            hint="финансы и прибыль"
-            icon={TrendingUp}
-            tone="success"
-            href="/admin/finance"
-          />
+          {canReports && (
+            <StatCard
+              label="Выручка за месяц"
+              value={formatRub(netPaid(monthPayments))}
+              hint="финансы и прибыль"
+              icon={TrendingUp}
+              tone="success"
+              href="/admin/finance"
+            />
+          )}
         </>
       )}
       {load && (

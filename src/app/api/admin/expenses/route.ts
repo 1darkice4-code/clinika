@@ -19,7 +19,7 @@ const schema = z.object({
 
 export async function POST(request: Request) {
   try {
-    const user = await requireUser(permissions.financeWrite);
+    const user = await requireUser(permissions.financeReports);
     const input = schema.parse(await request.json());
     if (input.channelId && input.category !== "MARKETING") {
       throw new ValidationError("Канал указывается только для расходов на рекламу");

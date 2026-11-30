@@ -7,7 +7,7 @@ import { prisma } from "@/lib/prisma";
 
 export async function DELETE(_request: Request, context: { params: Promise<{ id: string }> }) {
   try {
-    const user = await requireUser(permissions.financeWrite);
+    const user = await requireUser(permissions.financeReports);
     const { id } = await context.params;
     await prisma.$transaction(async (tx) => {
       const expense = await tx.expense.findUnique({ where: { id } });

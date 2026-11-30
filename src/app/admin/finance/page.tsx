@@ -38,9 +38,12 @@ export default async function FinancePage({
 }) {
   const user = await getCurrentUser();
   assertPermission(user, permissions.financeRead);
-  const canWrite = hasPermission(user, permissions.financeWrite);
   const timezone = await clinicTimezone();
   const now = new Date();
+  // Администратор видит только кассу за сегодня и долги; выручка, расходы и прибыль — владельцу.
+  if (!hasPermission(user, permissions.financeReports))
+    return <CashierView timezone={timezone} now={now} />;
+  const canWrite = hasPermission(user, permissions.financeReports);
   const month = parseMonthKey((await searchParams).month, monthKeyOf(now, timezone));
   const { startUtc, endUtc } = monthRange(month, timezone);
   const today = formatDateInTimezone(now, timezone);
@@ -287,6 +290,136 @@ export default async function FinancePage({
             ))}
             {payments.length === 0 && (
               <li className="text-muted-foreground">Платежей в этом месяце нет.</li>
+            )}
+          </ul>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+async function CashierView({ timezone, now }: { timezone: string; now: Date }) {
+  const today = formatDateInTimezone(now, timezone);
+  const todayRange = dayRange(today, timezone);
+  const [payments, debts] = await Promise.all([
+    prisma.payment.findMany({
+      where: { paidAt: { gte: todayRange.startUtc, lt: todayRange.endUtc } },
+      orderBy: { paidAt: "desc" },
+      include: {
+        client: { select: { id: true, firstName: true, lastName: true } },
+        appointment: { select: { id: true, publicNumber: true } },
+        package: { select: { title: true } }
+      }
+    }),
+    loadDebts()
+  ]);
+  const byMethod = totalsByMethod(payments);
+  const total = Object.values(byMethod).reduce((sum, value) => sum + value, 0);
+  const debtTotal = debts.reduce((sum, item) => sum + item.balance.due, 0);
+
+  return (
+    <div className="space-y-8">
+      <PageHeader
+        icon={Wallet}
+        title="Касса"
+        description="Оплаты за сегодня и неоплаченные визиты."
+      />
+      <div className="grid gap-4 sm:grid-cols-3">
+        <StatCard
+          label="Сегодня в кассе"
+          value={formatRub(total)}
+          hint="все способы оплаты"
+          icon={Banknote}
+          tone="success"
+        />
+        <StatCard
+          label="Наличные сегодня"
+          value={formatRub(byMethod.CASH)}
+          hint="для сверки кассы"
+          icon={Wallet}
+        />
+        <StatCard
+          label="Долги клиентов"
+          value={formatRub(debtTotal)}
+          hint={`${debts.length} визитов`}
+          icon={AlertTriangle}
+          tone={debtTotal > 0 ? "danger" : "default"}
+        />
+      </div>
+      {debts.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Неоплаченные визиты</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ul className="grid gap-2 text-sm">
+              {debts.map(({ appointment, balance }) => (
+                <li
+                  key={appointment.id}
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-3"
+                >
+                  <span>
+                    <Link
+                      href={`/admin/appointments/${appointment.id}`}
+                      className="font-medium text-primary hover:underline"
+                    >
+                      {appointment.publicNumber}
+                    </Link>{" "}
+                    · {appointment.client.firstName} {appointment.client.lastName ?? ""} ·{" "}
+                    {appointment.service.name} ·{" "}
+                    {formatClinicDate(appointment.startsAtUtc, timezone)}
+                  </span>
+                  <span className="font-semibold tabular-nums text-destructive">
+                    {formatRub(balance.due)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </CardContent>
+        </Card>
+      )}
+      <Card>
+        <CardHeader>
+          <CardTitle>Платежи за сегодня</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <ul className="grid gap-2 text-sm">
+            {payments.map((payment) => (
+              <li
+                key={payment.id}
+                className={`flex flex-wrap items-center justify-between gap-2 rounded-md border p-3 ${payment.voidedAt ? "opacity-50" : ""}`}
+              >
+                <span className="flex flex-wrap items-center gap-2">
+                  <Badge className={paymentKindClasses[payment.kind]}>
+                    {paymentKindLabels[payment.kind]}
+                  </Badge>
+                  <span className="font-medium tabular-nums">{formatRub(payment.amount)}</span>
+                  <span>{paymentMethodLabels[payment.method]}</span>
+                  <Link
+                    href={`/admin/clients/${payment.client.id}`}
+                    className="text-primary hover:underline"
+                  >
+                    {payment.client.firstName} {payment.client.lastName ?? ""}
+                  </Link>
+                  {payment.appointment && (
+                    <Link
+                      href={`/admin/appointments/${payment.appointment.id}`}
+                      className="text-muted-foreground hover:underline"
+                    >
+                      {payment.appointment.publicNumber}
+                    </Link>
+                  )}
+                  {payment.package && (
+                    <span className="text-muted-foreground">{payment.package.title}</span>
+                  )}
+                </span>
+                <span className="tabular-nums text-muted-foreground">
+                  {formatClinicDateTime(payment.paidAt, timezone)}
+                </span>
+              </li>
+            ))}
+            {payments.length === 0 && (
+              <li className="text-muted-foreground">Сегодня оплат ещё не было.</li>
             )}
           </ul>
         </CardContent>

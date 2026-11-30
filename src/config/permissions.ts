@@ -20,6 +20,8 @@ export const permissions = {
   settingsWrite: "settings.write",
   financeRead: "finance.read",
   financeWrite: "finance.write",
+  /** Прибыль, расходы, выручка за месяц и деньги в маркетинге — только владелец. */
+  financeReports: "finance.reports",
   marketingRead: "marketing.read",
   marketingWrite: "marketing.write",
   tasksRead: "tasks.read",
@@ -39,7 +41,6 @@ export const roleDefaults: Record<string, PermissionCode[]> = {
     permissions.dashboardRead,
     permissions.clientsRead,
     permissions.clientsWrite,
-    permissions.clientsExport,
     permissions.leadsRead,
     permissions.leadsWrite,
     permissions.appointmentsRead,

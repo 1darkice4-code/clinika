@@ -50,7 +50,9 @@ export default async function MarketingPage({
   const user = await getCurrentUser();
   assertPermission(user, permissions.marketingRead);
   const canWrite = hasPermission(user, permissions.marketingWrite);
-  const canSpend = hasPermission(user, permissions.financeWrite);
+  // Деньги (выручка, расход, окупаемость) видит только владелец.
+  const canSeeMoney = hasPermission(user, permissions.financeReports);
+  const canSpend = canSeeMoney;
   const timezone = await clinicTimezone();
   const now = new Date();
   const month = parseMonthKey((await searchParams).month, monthKeyOf(now, timezone));
@@ -125,6 +127,7 @@ export default async function MarketingPage({
     },
     {
       key: "revenue",
+      hidden: !canSeeMoney,
       header: "Выручка",
       align: "right",
       className: "tabular-nums",
@@ -132,6 +135,7 @@ export default async function MarketingPage({
     },
     {
       key: "spend",
+      hidden: !canSeeMoney,
       header: "Расход",
       align: "right",
       className: "tabular-nums",
@@ -139,6 +143,7 @@ export default async function MarketingPage({
     },
     {
       key: "cpl",
+      hidden: !canSeeMoney,
       header: "Цена заявки",
       align: "right",
       className: "tabular-nums",
@@ -146,6 +151,7 @@ export default async function MarketingPage({
     },
     {
       key: "cac",
+      hidden: !canSeeMoney,
       header: "Цена клиента",
       align: "right",
       className: "tabular-nums",
@@ -153,6 +159,7 @@ export default async function MarketingPage({
     },
     {
       key: "romi",
+      hidden: !canSeeMoney,
       header: "ROMI",
       align: "right",
       className: "tabular-nums",
@@ -186,8 +193,9 @@ export default async function MarketingPage({
         <div className="flex flex-wrap items-end justify-between gap-3">
           <h2 className="text-lg font-semibold">Каналы за месяц</h2>
           <p className="text-sm text-muted-foreground">
-            Заявок {totals.leads} · новых клиентов {totals.newClients} · выручка{" "}
-            {formatRub(totals.revenue)} · реклама {formatRub(totals.spend)}
+            Заявок {totals.leads} · новых клиентов {totals.newClients}
+            {canSeeMoney &&
+              ` · выручка ${formatRub(totals.revenue)} · реклама ${formatRub(totals.spend)}`}
           </p>
         </div>
         <DataTable
@@ -196,10 +204,12 @@ export default async function MarketingPage({
           getRowKey={(row) => row.channelId ?? "other"}
           minWidth={1100}
         />
-        <p className="text-xs text-muted-foreground">
-          Выручка — оплаты за месяц от клиентов, которые впервые пришли из канала. Цена клиента =
-          расход ÷ новые клиенты, ROMI = (выручка − расход) ÷ расход.
-        </p>
+        {canSeeMoney && (
+          <p className="text-xs text-muted-foreground">
+            Выручка — оплаты за месяц от клиентов, которые впервые пришли из канала. Цена клиента =
+            расход ÷ новые клиенты, ROMI = (выручка − расход) ÷ расход.
+          </p>
+        )}
         {report.unmatchedSources.length > 0 && (
           <p className="text-sm text-muted-foreground">
             Источники без канала:{" "}

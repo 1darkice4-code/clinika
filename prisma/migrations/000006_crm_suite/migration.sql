@@ -303,7 +303,7 @@ ALTER TABLE "Specialist" ADD CONSTRAINT "Specialist_payroll_valid" CHECK (
 INSERT INTO "Permission" ("id", "code", "description")
 SELECT 'perm_' || md5(v.code || clock_timestamp()::text), v.code, v.code
 FROM (VALUES
-  ('finance.read'), ('finance.write'),
+  ('finance.read'), ('finance.write'), ('finance.reports'),
   ('marketing.read'), ('marketing.write'),
   ('tasks.read'), ('tasks.write'),
   ('inventory.read'), ('inventory.write'),
@@ -316,8 +316,8 @@ INSERT INTO "RolePermission" ("roleId", "permissionId")
 SELECT r."id", p."id"
 FROM "Role" r
 JOIN "Permission" p ON p."code" IN (
-  'finance.read', 'finance.write', 'marketing.read', 'marketing.write', 'tasks.read', 'tasks.write',
-  'inventory.read', 'inventory.write', 'protocols.read', 'protocols.write', 'payroll.manage'
+  'finance.read', 'finance.write', 'finance.reports', 'marketing.read', 'marketing.write', 'tasks.read',
+  'tasks.write', 'inventory.read', 'inventory.write', 'protocols.read', 'protocols.write', 'payroll.manage'
 )
 WHERE r."code" = 'OWNER'
 ON CONFLICT DO NOTHING;
@@ -338,6 +338,11 @@ FROM "Role" r
 JOIN "Permission" p ON p."code" IN ('tasks.read', 'tasks.write', 'inventory.read', 'protocols.read', 'protocols.write')
 WHERE r."code" = 'SPECIALIST'
 ON CONFLICT DO NOTHING;
+
+-- Администратор работает с кассой и долгами; выгрузка всей базы клиентов — только владельцу
+DELETE FROM "RolePermission"
+WHERE "roleId" IN (SELECT "id" FROM "Role" WHERE "code" = 'ADMIN')
+  AND "permissionId" IN (SELECT "id" FROM "Permission" WHERE "code" = 'clients.export');
 
 -- Course intervals: laser zones every ~6 weeks, botulinum therapy every ~4 months
 UPDATE "Service" SET "repeatIntervalDays" = 42

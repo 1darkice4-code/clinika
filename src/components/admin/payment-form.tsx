@@ -69,7 +69,7 @@ export function PaymentForm({
           />
         </Field>
         <Field label="Способ">
-          <Select name="method" defaultValue="CARD">
+          <Select name="method" defaultValue="CASH">
             {Object.entries(paymentMethodLabels).map(([value, label]) => (
               <option key={value} value={value}>
                 {label}
