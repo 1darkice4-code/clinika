@@ -324,6 +324,7 @@ export function BookingForm({
   const [loadingSlots, setLoadingSlots] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [reminderLinks, setReminderLinks] = useState<{ platform: string; label: string; url: string }[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
 
@@ -554,7 +555,11 @@ export function BookingForm({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload)
       });
-      const data = (await response.json()) as { error?: string; publicNumber?: string };
+      const data = (await response.json()) as {
+        error?: string;
+        publicNumber?: string;
+        reminderLinks?: { platform: string; label: string; url: string }[];
+      };
       if (response.status === 409 && mode === "appointment") {
         goToStep(1);
         setSlot("");
@@ -571,6 +576,7 @@ export function BookingForm({
           : `Заявка № ${data.publicNumber}. Администратор перезвонит вам.`
       );
       if (mode === "appointment") {
+        setReminderLinks(data.reminderLinks ?? []);
         appointmentIdempotencyKey.current = createIdempotencyKey();
         // The booked slot is now taken — refresh the grid so it shows disabled.
         setSlots((current) =>
@@ -1133,6 +1139,27 @@ export function BookingForm({
           <CheckCircle2 className="h-4 w-4" />
           {message}
         </p>
+      )}
+      {message && reminderLinks.length > 0 && (
+        <div className="grid gap-2 rounded-md border bg-card p-3 text-sm">
+          <p>Напомнить о визите накануне — в мессенджере:</p>
+          <div className="flex flex-wrap gap-2">
+            {reminderLinks.map((link) => (
+              <a
+                key={link.platform}
+                href={link.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex h-10 items-center rounded-full border border-primary/40 px-4 font-medium text-primary hover:bg-primary/5"
+              >
+                {link.label}
+              </a>
+            ))}
+          </div>
+          <p className="text-xs text-muted-foreground">
+            Откроется бот клиники — нажмите «Старт». Отписаться можно словом «стоп».
+          </p>
+        </div>
       )}
 
       {!message && (

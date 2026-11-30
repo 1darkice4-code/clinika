@@ -91,6 +91,7 @@ enum NotificationChannel {
   TELEGRAM
   WHATSAPP
   IN_APP
+  MAX
 }
 
 enum NotificationStatus {
@@ -339,6 +340,7 @@ model Client {
   payments         Payment[]
   packages         ClientPackage[]
   protocols        ProcedureProtocol[]
+  messengers       ClientMessenger[]
 
   @@unique([normalizedPhone])
   @@index([email])
@@ -836,6 +838,8 @@ model NotificationTemplate {
 
 model Notification {
   id                String              @id @default(cuid())
+  /// Ключ против повторной отправки автосообщения: «reminder:<запись>», «course:<клиент>:<услуга>:<дата>».
+  dedupeKey         String?             @unique
   templateId        String?
   channel           NotificationChannel
   recipient         String?
@@ -1006,6 +1010,10 @@ model ClinicSettings {
   telegramNotificationsEnabled Boolean          @default(false)
   /// Ссылки, куда просить отзыв: { yandex, twoGis, prodoctorov }.
   reviewLinksJson              Json?
+  /// Автосообщения клиентам через бота (Telegram, MAX): включает владелец в «Настройках».
+  botRemindersEnabled          Boolean          @default(false)
+  botReviewRequestsEnabled     Boolean          @default(false)
+  botCourseInvitesEnabled      Boolean          @default(false)
   bookingMinLeadMinutes        Int              @default(120)
   bookingMaxHorizonDays        Int              @default(45)
   createdAt                    DateTime         @default(now())
@@ -1235,4 +1243,23 @@ model SitePromo {
   isActive                    Boolean  @default(true)
   createdAt                   DateTime @default(now())
   updatedAt                   DateTime @updatedAt
+}
+
+/// Чат клиента в боте клиники: для напоминаний и приглашений. Идентификатор чата зашифрован.
+model ClientMessenger {
+  id              String    @id @default(cuid())
+  clientId        String
+  /// «telegram» или «max».
+  platform        String
+  chatIdEncrypted String
+  /// sha256(platform:chatId) — поиск и уникальность без расшифровки.
+  chatIdHash      String
+  linkedAt        DateTime  @default(now())
+  /// Клиент отписался («стоп») или заблокировал бота — сообщения не отправляются.
+  unsubscribedAt  DateTime?
+
+  client Client @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@unique([platform, chatIdHash])
+  @@index([clientId])
 }

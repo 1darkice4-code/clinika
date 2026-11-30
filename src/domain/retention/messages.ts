@@ -12,6 +12,16 @@ export function visitReminderText(name: string, serviceName: string, when: strin
   return `${name}, здравствуйте! Напоминаем о записи в «Сияние» ${when}: ${serviceName}. Адрес: ${CLINIC_CONTACTS.address}. Если планы изменились, ответьте на это сообщение. ${signature}`;
 }
 
+/** Напоминание через бота: ответ в боте администратор не увидит, поэтому — телефон. */
+export function botVisitReminderText(
+  name: string,
+  serviceName: string,
+  when: string,
+  phone: string = CLINIC_CONTACTS.phone
+): string {
+  return `${name}, здравствуйте! Напоминаем о записи в «Сияние» ${when}: ${serviceName}. Адрес: ${CLINIC_CONTACTS.address}. Если планы изменились, позвоните нам: ${phone}. ${signature}`;
+}
+
 export function courseReminderText(name: string, serviceName: string): string {
   return `${name}, здравствуйте! Подошло время следующего сеанса: ${serviceName}. Подобрать вам удобное время? Онлайн-запись: ${CLINIC_SITE_URL}/booking. ${signature}`;
 }

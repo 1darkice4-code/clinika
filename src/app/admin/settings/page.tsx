@@ -1,6 +1,7 @@
 import { Settings } from "lucide-react";
 import { permissions } from "@/config/permissions";
 import { SettingsForm } from "@/components/admin/settings-form";
+import { BotMessagesForm } from "@/components/admin/bot-messages-form";
 import { MessengerSettings } from "@/components/admin/messenger-settings";
 import { PageHeader } from "@/components/admin/page-header";
 import { ReviewLinksForm } from "@/components/admin/review-links-form";
@@ -31,10 +32,19 @@ export default async function SettingsPage() {
       telegramAdminChatId: true,
       telegramNotificationsEnabled: true,
       telegramBotTokenEncrypted: true,
-      reviewLinksJson: true
+      reviewLinksJson: true,
+      botRemindersEnabled: true,
+      botReviewRequestsEnabled: true,
+      botCourseInvitesEnabled: true
     }
   });
   const reviewLinks = parseReviewLinks(settings?.reviewLinksJson);
+  const [bots, linkedClients] = canWrite
+    ? await Promise.all([
+        getBotSettings(),
+        prisma.clientMessenger.count({ where: { unsubscribedAt: null } })
+      ])
+    : [[], 0];
   const publicSettings = settings
     ? (({ telegramBotTokenEncrypted, reviewLinksJson, ...safe }) => ({
         ...safe,
@@ -54,7 +64,18 @@ export default async function SettingsPage() {
       {canWrite ? (
         <div className="mt-6">
           <SettingsForm settings={publicSettings} />
-          <MessengerSettings settings={await getBotSettings()} />
+          <MessengerSettings settings={bots} />
+          <BotMessagesForm
+            settings={{
+              botRemindersEnabled: settings?.botRemindersEnabled ?? false,
+              botReviewRequestsEnabled: settings?.botReviewRequestsEnabled ?? false,
+              botCourseInvitesEnabled: settings?.botCourseInvitesEnabled ?? false
+            }}
+            connectedBots={bots
+              .filter((bot) => bot.connectedAt)
+              .map((bot) => (bot.platform === "max" ? "MAX" : "Telegram"))}
+            linkedClients={linkedClients}
+          />
           <ReviewLinksForm links={reviewLinks} />
         </div>
       ) : (

@@ -5,7 +5,8 @@ export const channelLabels = {
   SMS: "SMS",
   TELEGRAM: "Telegram",
   WHATSAPP: "WhatsApp",
-  IN_APP: "В приложении"
+  IN_APP: "В приложении",
+  MAX: "MAX"
 } satisfies Record<NotificationChannel, string>;
 
 export const notificationStatusLabels = {
@@ -31,8 +32,16 @@ const eventTypeLabels: Record<string, string> = {
   "appointment.confirmed": "Запись подтверждена",
   "appointment.reminder": "Напоминание о записи",
   "appointment.rescheduled": "Запись перенесена",
-  "appointment.cancelled": "Запись отменена"
+  "appointment.cancelled": "Запись отменена",
+  "bot.reminder": "Бот: напоминание клиенту",
+  "bot.review_request": "Бот: просьба об отзыве",
+  "bot.course_invite": "Бот: приглашение на курс"
 };
+
+/** Автосообщения клиентам через бота повторяет планировщик сам (до трёх попыток). */
+export function isBotMessage(eventType: string): boolean {
+  return eventType.startsWith("bot.");
+}
 
 export function notificationEventLabel(eventType: string): string {
   return eventTypeLabels[eventType] ?? eventType;

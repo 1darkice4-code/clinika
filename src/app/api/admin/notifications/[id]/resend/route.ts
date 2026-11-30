@@ -2,9 +2,10 @@ import { permissions } from "@/config/permissions";
 import { getCurrentUser } from "@/domain/auth/auth.service";
 import { assertPermission } from "@/domain/auth/rbac";
 import { writeAudit } from "@/domain/audit/audit.service";
+import { isBotMessage } from "@/domain/notification/labels";
 import { createLocalNotification } from "@/domain/notification/notification.service";
 import { deliverAppointmentTelegramNotification } from "@/domain/notification/telegram.service";
-import { NotFoundError } from "@/lib/errors";
+import { NotFoundError, ValidationError } from "@/lib/errors";
 import { jsonError, jsonOk } from "@/lib/http";
 import { prisma } from "@/lib/prisma";
 
@@ -16,6 +17,9 @@ export async function POST(_request: Request, context: { params: Promise<{ id: s
 
     const original = await prisma.notification.findUnique({ where: { id } });
     if (!original) throw new NotFoundError("Уведомление не найдено");
+    if (isBotMessage(original.eventType)) {
+      throw new ValidationError("Автосообщение клиенту бот повторяет сам — до трёх попыток.");
+    }
 
     if (original.channel === "TELEGRAM") {
       if (!original.appointmentId) {

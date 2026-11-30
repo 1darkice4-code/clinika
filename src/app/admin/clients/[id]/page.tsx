@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, CalendarPlus, MessageSquarePlus } from "lucide-react";
 import { permissions } from "@/config/permissions";
 import { ClientForm } from "@/components/admin/client-form";
+import { ClientMessengers } from "@/components/admin/client-messengers";
 import { ClientNotes } from "@/components/admin/client-notes";
 import { ContactActions } from "@/components/admin/contact-actions";
 import { PageHeader } from "@/components/admin/page-header";
@@ -76,6 +77,7 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ i
         include: { service: true, specialist: true, resource: true, payments: true, packageUsage: { select: { id: true } } }
       },
       consents: { orderBy: { acceptedAt: "desc" }, include: { legalDocument: true } },
+      messengers: { orderBy: { linkedAt: "desc" } },
       packages: {
         orderBy: { purchasedAt: "desc" },
         include: { payments: true, _count: { select: { usages: true } } }
@@ -409,6 +411,26 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ i
                 </div>
               </details>
             )}
+          </CardContent>
+        </Card>
+      )}
+
+      {client.messengers.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Бот клиники</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ClientMessengers
+              clientId={client.id}
+              canWrite={canWrite}
+              links={client.messengers.map((link) => ({
+                id: link.id,
+                label: link.platform === "max" ? "MAX" : "Telegram",
+                linkedOn: formatClinicDate(link.linkedAt, timezone),
+                unsubscribedOn: link.unsubscribedAt ? formatClinicDate(link.unsubscribedAt, timezone) : null
+              }))}
+            />
           </CardContent>
         </Card>
       )}

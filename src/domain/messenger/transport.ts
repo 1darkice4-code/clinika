@@ -26,6 +26,8 @@ const maxUpdate = z.object({
   update_type: z.string(),
   timestamp: z.number().int().optional(),
   user: maxUser.optional(),
+  /** Параметр ссылки max.ru/<бот>?start=… при первом запуске бота. */
+  payload: z.string().max(512).nullish(),
   message: z
     .object({
       recipient: z.object({ chat_type: z.string() }),
@@ -55,9 +57,13 @@ export function parseBotEvent(platform: MessengerPlatform, data: unknown): BotEv
   }
   const parsed = maxUpdate.safeParse(data);
   if (!parsed.success) return;
-  const { update_type: type, timestamp, user, message, callback } = parsed.data;
+  const { update_type: type, timestamp, user, message, callback, payload } = parsed.data;
   if (type === "bot_started" && user && !user.is_bot && timestamp !== undefined) {
-    return { id: "start:" + timestamp, userId: String(user.user_id), text: "/start" };
+    return {
+      id: "start:" + timestamp,
+      userId: String(user.user_id),
+      text: payload ? `/start ${payload}` : "/start"
+    };
   }
   if (message?.recipient.chat_type !== "dialog") return;
   if (type === "message_created" && message.sender && !message.sender.is_bot && message.body.text) {
@@ -79,10 +85,19 @@ export function parseBotEvent(platform: MessengerPlatform, data: unknown): BotEv
 
 function apiError(platform: MessengerPlatform, status?: number) {
   const label = messengerLabels[platform];
-  if (status === 401 || status === 403 || status === 404) {
-    return new ValidationError(label + " отклонил токен или действие. Проверьте настройки бота.");
-  }
-  return new AppError(label + " API недоступен или отклонил запрос.", 502, "MESSENGER_API");
+  const error =
+    status === 401 || status === 403 || status === 404
+      ? new ValidationError(label + " отклонил токен или действие. Проверьте настройки бота.")
+      : new AppError(label + " API недоступен или отклонил запрос.", 502, "MESSENGER_API");
+  // 403 при отправке: клиент заблокировал бота или удалил чат.
+  return Object.assign(error, { upstreamStatus: status });
+}
+
+/** Код ответа мессенджера из ошибки отправки (403 — клиент заблокировал бота). */
+export function messengerErrorStatus(error: unknown): number | undefined {
+  return typeof error === "object" && error !== null && "upstreamStatus" in error
+    ? (error as { upstreamStatus?: number }).upstreamStatus
+    : undefined;
 }
 
 async function callApi(platform: MessengerPlatform, token: string, path: string, body?: object) {

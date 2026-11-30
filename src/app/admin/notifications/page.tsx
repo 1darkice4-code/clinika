@@ -3,13 +3,7 @@ import type { NotificationStatus, Prisma } from "@prisma/client/index";
 import { permissions } from "@/config/permissions";
 import { getCurrentUser } from "@/domain/auth/auth.service";
 import { assertPermission, hasPermission } from "@/domain/auth/rbac";
-import {
-  channelLabels,
-  notificationEventLabel,
-  notificationStatusClasses,
-  notificationStatusLabels,
-  notificationStatusOptions
-} from "@/domain/notification/labels";
+import { channelLabels, notificationEventLabel, notificationStatusClasses, notificationStatusLabels, notificationStatusOptions, isBotMessage } from "@/domain/notification/labels";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { EmptyState } from "@/components/admin/empty-state";
@@ -115,7 +109,9 @@ export default async function NotificationsPage({
                       <Badge className={notificationStatusClasses[notification.status]}>
                         {notificationStatusLabels[notification.status]}
                       </Badge>
-                      {canWrite && <NotificationActions notificationId={notification.id} />}
+                      {canWrite && !isBotMessage(notification.eventType) && (
+                        <NotificationActions notificationId={notification.id} />
+                      )}
                     </div>
                   </div>
                 </CardContent>

@@ -9,7 +9,10 @@ import { getSlotGrid } from "@/domain/schedule/schedule.service";
 import { createOpaqueToken } from "@/lib/crypto";
 import { addDaysToDateKey, formatClinicDateTime } from "@/lib/date-time";
 import { AppError } from "@/lib/errors";
+import { log } from "@/lib/logger";
+import { prisma } from "@/lib/prisma";
 import { formatPrice } from "@/lib/utils";
+import { isStopCommand, linkClientMessenger, linkReminderChat, unsubscribeChat } from "./client-link";
 import type { BotButton, BotEvent, BotReply, MessengerPlatform } from "./platform";
 
 type Step =
@@ -29,6 +32,15 @@ export type BookingDraft = {
   key?: string;
   choices?: string[];
 };
+
+/** Чат, из которого записались, — для напоминаний. Сбой связи не должен ломать запись. */
+async function linkChatQuietly(platform: MessengerPlatform, chatId: string, clientId: string) {
+  try {
+    await linkClientMessenger(prisma, { clientId, platform, chatId });
+  } catch (error) {
+    log("error", "Messenger link failed", { error: error instanceof Error ? error.message : error });
+  }
+}
 
 export async function advanceBotBooking(
   platform: MessengerPlatform,
@@ -52,7 +64,21 @@ export async function advanceBotBooking(
   };
   let reply: BotReply;
   if (command === "/start" || command === "/cancel" || event.action === "home") {
-    reply = menu(command === "/cancel" ? "Запись отменена. Чем ещё помочь?" : undefined);
+    // Кнопка «Напомнить в Telegram / MAX» после записи на сайте: /start r_<номер записи>_<подпись>.
+    const linked =
+      command === "/start" && (await linkReminderChat(platform, event.userId, input.split(/\s+/)[1]));
+    reply = menu(
+      linked
+        ? "Готово! Напомним о визите накануне. Чтобы отписаться от сообщений, отправьте «стоп»."
+        : command === "/cancel"
+          ? "Запись отменена. Чем ещё помочь?"
+          : undefined
+    );
+    return { draft, reply };
+  }
+  if (isStopCommand(input)) {
+    await unsubscribeChat(platform, event.userId);
+    reply = menu("Вы отписались от сообщений клиники «Сияние». Записаться можно здесь же — кнопка «Записаться».");
     return { draft, reply };
   }
 
@@ -255,6 +281,7 @@ export async function advanceBotBooking(
     try {
       if (draft.mode === "callback") {
         const lead = await createLead(createLeadSchema.parse(common));
+        await linkChatQuietly(platform, event.userId, lead.clientId);
         reply = menu("Заявка № " + lead.publicNumber + ". Администратор перезвонит вам.");
       } else {
         const appointment = await createAppointment(
@@ -265,6 +292,7 @@ export async function advanceBotBooking(
             startsAtUtc: draft.startsAt
           })
         );
+        await linkChatQuietly(platform, event.userId, appointment.clientId);
         reply = menu(
           "Запись № " +
             appointment.publicNumber +
