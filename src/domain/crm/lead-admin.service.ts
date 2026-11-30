@@ -17,6 +17,7 @@ export const adminLeadSchema = z
     newClient: z
       .object({
         firstName: z.string().trim().min(1, "Укажите имя клиента").max(80),
+        lastName: z.string().trim().max(80).optional(),
         phone: z.string().trim().min(5, "Укажите телефон клиента").max(32)
       })
       .optional(),
@@ -65,6 +66,7 @@ async function resolveLeadClient(tx: Db, input: AdminLeadInput, source: string) 
   return tx.client.create({
     data: {
       firstName: newClient.firstName,
+      lastName: newClient.lastName || null,
       phone: newClient.phone,
       normalizedPhone,
       firstAttributionId: attribution.id

@@ -21,6 +21,7 @@ export const adminAppointmentSchema = z
     newClient: z
       .object({
         firstName: z.string().trim().min(1, "Укажите имя клиента").max(80),
+        lastName: z.string().trim().max(80).optional(),
         phone: z.string().trim().min(5, "Укажите телефон клиента").max(32)
       })
       .optional(),
@@ -93,6 +94,7 @@ async function resolveClient(tx: Db, input: AdminAppointmentInput, sourceKey: st
   const client = await tx.client.create({
     data: {
       firstName: newClient.firstName,
+      lastName: newClient.lastName || null,
       phone: newClient.phone,
       normalizedPhone,
       firstAttributionId: attribution.id
