@@ -56,7 +56,7 @@ describe("current public price list", () => {
       15
     );
     expect(LASER_SERVICES.find((item) => item.slug === "laser-full-legs")?.durationMinutes).toBe(
-      90
+      45
     );
   });
 });

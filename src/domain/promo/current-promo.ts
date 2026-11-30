@@ -69,7 +69,7 @@ export function promoOffers(): PromoOffer[] {
       title: "Всё тело",
       price: { now: LASER_FULL_BODY_COMBO.price, was: comboRegularPrice(LASER_FULL_BODY_COMBO) },
       badge: "комплекс",
-      text: "Ноги полностью, глубокое бикини и подмышки за один визит, около 2 ч 45 мин.",
+      text: "Ноги полностью, глубокое бикини и подмышки за один визит, около 1 ч 30 мин.",
       cta: { label: "Записаться", href: promoBookingHref({ service: LASER_FULL_BODY_COMBO.slug }) },
       bookingNote: "комплекс «Всё тело»"
     },

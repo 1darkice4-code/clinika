@@ -460,13 +460,13 @@ export const LASER_PRICE_GROUPS: readonly LaserPriceGroup[] = [
       {
         zone: "Шея (перед/зад)",
         slug: "laser-neck",
-        durationMinutes: 30,
+        durationMinutes: 15,
         prices: { one: 990, four: 3700, six: 5300, ten: 8400 }
       },
       {
         zone: "Лицо полностью",
         slug: "laser-full-face",
-        durationMinutes: 45,
+        durationMinutes: 30,
         prices: { one: 2190, four: 8300, six: 11800, ten: 19000 }
       }
     ]
@@ -477,7 +477,7 @@ export const LASER_PRICE_GROUPS: readonly LaserPriceGroup[] = [
       {
         zone: "Подмышечные впадины",
         slug: "laser-underarms",
-        durationMinutes: 30,
+        durationMinutes: 15,
         prices: { one: 1490, four: 5600, six: 8000, ten: 12000 }
       },
       {
@@ -495,7 +495,7 @@ export const LASER_PRICE_GROUPS: readonly LaserPriceGroup[] = [
       {
         zone: "Руки полностью",
         slug: "laser-full-arms",
-        durationMinutes: 60,
+        durationMinutes: 30,
         prices: { one: 2990, four: 11300, six: 16200, ten: 25000 }
       }
     ]
@@ -506,19 +506,19 @@ export const LASER_PRICE_GROUPS: readonly LaserPriceGroup[] = [
       {
         zone: "Бёдра",
         slug: "laser-thighs",
-        durationMinutes: 60,
+        durationMinutes: 30,
         prices: { one: 2690, four: 10000, six: 13800, ten: 22000 }
       },
       {
         zone: "Голени",
         slug: "laser-shins",
-        durationMinutes: 60,
+        durationMinutes: 30,
         prices: { one: 2690, four: 10000, six: 13800, ten: 22000 }
       },
       {
         zone: "Ноги полностью",
         slug: "laser-full-legs",
-        durationMinutes: 90,
+        durationMinutes: 45,
         prices: { one: 4290, four: 16000, six: 23100, ten: 36000 }
       }
     ]
@@ -529,13 +529,13 @@ export const LASER_PRICE_GROUPS: readonly LaserPriceGroup[] = [
       {
         zone: "Классическое",
         slug: "laser-classic-bikini",
-        durationMinutes: 30,
+        durationMinutes: 15,
         prices: { one: 1590, four: 6000, six: 8400, ten: 13000 }
       },
       {
         zone: "Глубокое",
         slug: "laser-deep-bikini",
-        durationMinutes: 45,
+        durationMinutes: 30,
         prices: { one: 2690, four: 10000, six: 13800, ten: 22000 }
       }
     ]
@@ -546,13 +546,13 @@ export const LASER_PRICE_GROUPS: readonly LaserPriceGroup[] = [
       {
         zone: "Спина",
         slug: "laser-back",
-        durationMinutes: 60,
+        durationMinutes: 30,
         prices: { one: 2390, four: 9000, six: 12900, ten: 20000 }
       },
       {
         zone: "Поясница",
         slug: "laser-lower-back",
-        durationMinutes: 30,
+        durationMinutes: 15,
         prices: { one: 1590, four: 6000, six: 8400, ten: 13000 }
       },
       {
