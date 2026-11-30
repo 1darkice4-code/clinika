@@ -5,13 +5,14 @@ import { MessengerSettings } from "@/components/admin/messenger-settings";
 import { PageHeader } from "@/components/admin/page-header";
 import { Card, CardContent } from "@/components/ui/card";
 import { getCurrentUser } from "@/domain/auth/auth.service";
-import { assertPermission } from "@/domain/auth/rbac";
+import { AccessDenied } from "@/components/admin/access-denied";
+import { can } from "@/domain/auth/rbac";
 import { getBotSettings } from "@/domain/messenger/bots";
 import { prisma } from "@/lib/prisma";
 
 export default async function SettingsPage() {
   const user = await getCurrentUser();
-  assertPermission(user, permissions.dashboardRead);
+  if (!can(user, permissions.dashboardRead)) return <AccessDenied />;
   const canWrite = Boolean(user?.permissions.includes(permissions.settingsWrite));
 
   const settings = await prisma.clinicSettings.findFirst({

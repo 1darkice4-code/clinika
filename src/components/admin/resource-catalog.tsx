@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { FormEvent, ReactNode } from "react";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { Plus, Zap } from "lucide-react";
 import { useCrmUi } from "@/components/admin/crm-ui";
 import { DataTable, type Column } from "@/components/admin/data-table";
@@ -92,7 +92,7 @@ export function ResourceCatalog({
           )
         }
       />
-      {rows.length === 0 ? emptyState : <DataTable columns={columns} rows={rows} getRowKey={(row) => row.id} minWidth={720} />}
+      {rows.length === 0 ? <Fragment key="empty">{emptyState}</Fragment> : <DataTable columns={columns} rows={rows} getRowKey={(row) => row.id} minWidth={720} />}
       {editing && (
         <ResourceFormPanel
           key={editing === "new" ? "new" : editing.id}

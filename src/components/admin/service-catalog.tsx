@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import type { FormEvent, ReactNode } from "react";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { AlertTriangle, Plus, Sparkles } from "lucide-react";
 import { useCrmUi } from "@/components/admin/crm-ui";
 import { DataTable, type Column } from "@/components/admin/data-table";
@@ -30,7 +30,6 @@ export type ServiceRow = {
   contraindications: string | null;
   disclaimer: string | null;
   isActive: boolean;
-  isFeatured: boolean;
   sortOrder: number;
   requiresResourceId: string | null;
   resourceName: string | null;
@@ -109,7 +108,6 @@ export function ServiceCatalog({
       cell: (row) => (
         <span className="flex flex-wrap gap-1">
           <Badge tone={row.isActive ? "success" : "neutral"}>{row.isActive ? "Показана" : "Скрыта"}</Badge>
-          {row.isFeatured && <Badge tone="primary">На главной</Badge>}
         </span>
       )
     },
@@ -145,9 +143,9 @@ export function ServiceCatalog({
           )
         }
       />
-      {toolbar}
+      <Fragment key="toolbar">{toolbar}</Fragment>
       {rows.length === 0 ? (
-        emptyState
+        <Fragment key="empty">{emptyState}</Fragment>
       ) : (
         <DataTable columns={columns} rows={rows} getRowKey={(row) => row.id} minWidth={900} />
       )}
@@ -208,7 +206,6 @@ function ServiceFormPanel({
       requiresResourceId: onResource ? String(form.get("requiresResourceId") ?? "") || null : null,
       specialistIds: onResource ? undefined : specialistIds,
       isActive: form.get("isActive") === "on",
-      isFeatured: form.get("isFeatured") === "on",
       sortOrder: Number(form.get("sortOrder") || 0),
       slug: String(form.get("slug") ?? "").trim() || undefined,
       contraindications: String(form.get("contraindications") ?? "").trim() || null,
@@ -346,7 +343,6 @@ function ServiceFormPanel({
 
         <FormSection title="Показ на сайте">
           <CheckboxField name="isActive" label="Показывать на сайте и принимать запись" defaultChecked={service?.isActive ?? true} />
-          <CheckboxField name="isFeatured" label="Показывать на главной странице" defaultChecked={service?.isFeatured ?? false} />
           <div className="grid grid-cols-2 gap-3">
             <Field label="Порядок в списке" hint="Меньше — выше">
               <Input name="sortOrder" type="number" defaultValue={service?.sortOrder ?? 0} />

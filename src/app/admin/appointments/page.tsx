@@ -11,7 +11,8 @@ import { PageHeader } from "@/components/admin/page-header";
 import { Pagination } from "@/components/admin/pagination";
 import { Badge } from "@/components/ui/badge";
 import { getCurrentUser } from "@/domain/auth/auth.service";
-import { assertPermission } from "@/domain/auth/rbac";
+import { AccessDenied } from "@/components/admin/access-denied";
+import { can } from "@/domain/auth/rbac";
 import { performerLabel } from "@/domain/appointment/appointment-labels";
 import { sourceLabel } from "@/domain/crm/source-labels";
 import { appointmentStatusClasses, appointmentStatusLabels } from "@/domain/crm/status-labels";
@@ -55,7 +56,7 @@ export default async function AppointmentsPage({
   searchParams: Promise<Record<string, string | undefined>>;
 }) {
   const user = await getCurrentUser();
-  assertPermission(user, permissions.appointmentsRead);
+  if (!can(user, permissions.appointmentsRead)) return <AccessDenied />;
   const canWrite = Boolean(user?.permissions.includes(permissions.appointmentsWrite));
   const specialistScoped = Boolean(user?.roles.includes("SPECIALIST")) && !canWrite;
 

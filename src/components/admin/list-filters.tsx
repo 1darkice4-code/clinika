@@ -18,8 +18,12 @@ type ListFiltersProps = {
   basePath: string;
   /** Current values of every filter param (empty string / undefined = not set). */
   values: Record<string, string | undefined>;
-  /** Pill tabs for the main slice of the list (status group, period…). */
-  tabs?: { name: string; options: Option[] };
+  /**
+   * Pill tabs for the main slice of the list (status group, period…). The first
+   * tab is the default and drops its param, unless `explicit` keeps it in the URL
+   * (for pages whose default tab depends on the data).
+   */
+  tabs?: { name: string; options: Option[]; explicit?: boolean };
   fields?: FilterField[];
 };
 
@@ -65,7 +69,10 @@ export function ListFilters({ basePath, values, tabs, fields = [] }: ListFilters
           {tabs.options.map((option, index) => (
             <Link
               key={option.value}
-              href={buildHref(basePath, { ...values, [tabs.name]: index === 0 ? undefined : option.value })}
+              href={buildHref(basePath, {
+                ...values,
+                [tabs.name]: !tabs.explicit && index === 0 ? undefined : option.value
+              })}
               aria-current={tabValue === option.value ? "page" : undefined}
               className={cn(
                 "inline-flex h-9 items-center gap-2 rounded-full border px-3.5 text-sm font-medium transition",

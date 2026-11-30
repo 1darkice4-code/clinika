@@ -19,7 +19,8 @@ import { ScheduleRow, type ScheduleRowData } from "@/components/admin/schedule-r
 import { TaskItem } from "@/components/admin/task-item";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getCurrentUser } from "@/domain/auth/auth.service";
-import { assertPermission, hasPermission } from "@/domain/auth/rbac";
+import { AccessDenied } from "@/components/admin/access-denied";
+import { can, hasPermission } from "@/domain/auth/rbac";
 import { performerLabel } from "@/domain/appointment/appointment-labels";
 import { OPEN_LEAD_STATUSES } from "@/domain/crm/lead-flow";
 import { leadStatusLabels } from "@/domain/crm/status-labels";
@@ -58,8 +59,7 @@ export default async function AdminDashboardPage({
   searchParams: Promise<{ day?: string }>;
 }) {
   const user = await getCurrentUser();
-  assertPermission(user, permissions.dashboardRead);
-  if (!user) return null;
+  if (!can(user, permissions.dashboardRead)) return <AccessDenied />;
 
   const settings = await prisma.clinicSettings.findFirst({ select: { timezone: true, clinicName: true } });
   const timezone = settings?.timezone ?? "Asia/Chita";

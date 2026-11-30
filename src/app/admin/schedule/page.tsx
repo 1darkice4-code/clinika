@@ -6,7 +6,8 @@ import { EmptyState } from "@/components/admin/empty-state";
 import { PageHeader } from "@/components/admin/page-header";
 import { ScheduleEditor, type TimeBlockView, type WeekdaySchedule } from "@/components/admin/schedule-editor";
 import { getCurrentUser } from "@/domain/auth/auth.service";
-import { assertPermission, hasPermission } from "@/domain/auth/rbac";
+import { AccessDenied } from "@/components/admin/access-denied";
+import { can, hasPermission } from "@/domain/auth/rbac";
 import { prisma } from "@/lib/prisma";
 import { cn } from "@/lib/utils";
 import { addDaysKey, formatMinutes, zonedDayKey, zonedMinutes } from "@/lib/week";
@@ -44,8 +45,7 @@ function blockLabel(startsAt: Date, endsAt: Date, timezone: string) {
 
 export default async function SchedulePage({ searchParams }: { searchParams: Promise<{ owner?: string }> }) {
   const user = await getCurrentUser();
-  assertPermission(user, permissions.scheduleRead);
-  if (!user) return null;
+  if (!can(user, permissions.scheduleRead)) return <AccessDenied />;
   const canWrite = hasPermission(user, permissions.scheduleWrite);
   // Специалист без права правки видит только свой график.
   const ownOnly = !canWrite;

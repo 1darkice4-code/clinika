@@ -10,7 +10,8 @@ import { PageHeader } from "@/components/admin/page-header";
 import { Pagination } from "@/components/admin/pagination";
 import { Badge } from "@/components/ui/badge";
 import { getCurrentUser } from "@/domain/auth/auth.service";
-import { assertPermission, hasPermission } from "@/domain/auth/rbac";
+import { AccessDenied } from "@/components/admin/access-denied";
+import { can, hasPermission } from "@/domain/auth/rbac";
 import { formatClinicDate } from "@/lib/date-time";
 import { prisma } from "@/lib/prisma";
 
@@ -56,7 +57,7 @@ export default async function ClientsPage({
   searchParams: Promise<{ q?: string; page?: string; tag?: string }>;
 }) {
   const user = await getCurrentUser();
-  assertPermission(user, permissions.clientsRead);
+  if (!can(user, permissions.clientsRead)) return <AccessDenied />;
   const canExport = hasPermission(user, permissions.clientsExport);
   const canWrite = hasPermission(user, permissions.clientsWrite);
 

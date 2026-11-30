@@ -2,7 +2,8 @@ import { Bell } from "lucide-react";
 import type { NotificationStatus, Prisma } from "@prisma/client/index";
 import { permissions } from "@/config/permissions";
 import { getCurrentUser } from "@/domain/auth/auth.service";
-import { assertPermission, hasPermission } from "@/domain/auth/rbac";
+import { AccessDenied } from "@/components/admin/access-denied";
+import { can, hasPermission } from "@/domain/auth/rbac";
 import {
   channelLabels,
   notificationEventLabel,
@@ -34,7 +35,7 @@ export default async function NotificationsPage({
   searchParams: Promise<{ status?: string; page?: string }>;
 }) {
   const user = await getCurrentUser();
-  assertPermission(user, permissions.notificationsRead);
+  if (!can(user, permissions.notificationsRead)) return <AccessDenied />;
   const canWrite = hasPermission(user, permissions.notificationsWrite);
 
   const { status, page: pageParam } = await searchParams;

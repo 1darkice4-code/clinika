@@ -3,7 +3,8 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, CalendarPlus, Pencil, Phone } from "lucide-react";
 import { permissions } from "@/config/permissions";
 import { getCurrentUser } from "@/domain/auth/auth.service";
-import { assertPermission, hasPermission } from "@/domain/auth/rbac";
+import { AccessDenied } from "@/components/admin/access-denied";
+import { can, hasPermission } from "@/domain/auth/rbac";
 import { performerLabel } from "@/domain/appointment/appointment-labels";
 import {
   appointmentStatusClasses,
@@ -38,7 +39,7 @@ function Fact({ label, value }: { label: string; value: React.ReactNode }) {
 
 export default async function ClientDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const user = await getCurrentUser();
-  assertPermission(user, permissions.clientsRead);
+  if (!can(user, permissions.clientsRead)) return <AccessDenied />;
   const canWrite = hasPermission(user, permissions.clientsWrite);
   const canSeeAppointments = hasPermission(user, permissions.appointmentsRead);
   // Специалист без права редактирования видит в истории только свои приёмы.

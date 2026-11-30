@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { FormEvent, ReactNode } from "react";
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import { AlertTriangle, Plus, Search, Stethoscope } from "lucide-react";
 import { useCrmUi } from "@/components/admin/crm-ui";
 import { DataTable, type Column } from "@/components/admin/data-table";
@@ -114,7 +114,7 @@ export function SpecialistCatalog({ rows, services, users, canWrite, emptyState 
           )
         }
       />
-      {rows.length === 0 ? emptyState : <DataTable columns={columns} rows={rows} getRowKey={(row) => row.id} minWidth={760} />}
+      {rows.length === 0 ? <Fragment key="empty">{emptyState}</Fragment> : <DataTable columns={columns} rows={rows} getRowKey={(row) => row.id} minWidth={760} />}
       {editing && (
         <SpecialistFormPanel
           key={editing === "new" ? "new" : editing.id}

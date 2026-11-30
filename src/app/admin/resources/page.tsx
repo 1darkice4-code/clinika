@@ -3,12 +3,13 @@ import { permissions } from "@/config/permissions";
 import { EmptyState } from "@/components/admin/empty-state";
 import { ResourceCatalog } from "@/components/admin/resource-catalog";
 import { getCurrentUser } from "@/domain/auth/auth.service";
-import { assertPermission, hasPermission } from "@/domain/auth/rbac";
+import { AccessDenied } from "@/components/admin/access-denied";
+import { can, hasPermission } from "@/domain/auth/rbac";
 import { prisma } from "@/lib/prisma";
 
 export default async function AdminResourcesPage() {
   const user = await getCurrentUser();
-  assertPermission(user, permissions.contentRead);
+  if (!can(user, permissions.contentRead)) return <AccessDenied />;
 
   const [resources, specialists] = await Promise.all([
     prisma.resource.findMany({

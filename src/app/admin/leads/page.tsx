@@ -11,7 +11,8 @@ import { PageHeader } from "@/components/admin/page-header";
 import { Pagination } from "@/components/admin/pagination";
 import { Badge } from "@/components/ui/badge";
 import { getCurrentUser } from "@/domain/auth/auth.service";
-import { assertPermission, hasPermission } from "@/domain/auth/rbac";
+import { AccessDenied } from "@/components/admin/access-denied";
+import { can, hasPermission } from "@/domain/auth/rbac";
 import { OPEN_LEAD_STATUSES } from "@/domain/crm/lead-flow";
 import { sourceLabel } from "@/domain/crm/source-labels";
 import { leadStatusClasses, leadStatusLabels } from "@/domain/crm/status-labels";
@@ -52,7 +53,7 @@ export default async function LeadsPage({
   searchParams: Promise<{ page?: string; group?: string; q?: string }>;
 }) {
   const user = await getCurrentUser();
-  assertPermission(user, permissions.leadsRead);
+  if (!can(user, permissions.leadsRead)) return <AccessDenied />;
   const canWrite = hasPermission(user, permissions.leadsWrite);
   const canBook = hasPermission(user, permissions.appointmentsWrite);
 

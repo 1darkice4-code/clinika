@@ -2,7 +2,8 @@ import { CalendarDays, CalendarOff } from "lucide-react";
 import type { Prisma } from "@prisma/client/index";
 import { permissions } from "@/config/permissions";
 import { getCurrentUser } from "@/domain/auth/auth.service";
-import { assertPermission, hasPermission } from "@/domain/auth/rbac";
+import { AccessDenied } from "@/components/admin/access-denied";
+import { can, hasPermission } from "@/domain/auth/rbac";
 import { performerLabel } from "@/domain/appointment/appointment-labels";
 import { appointmentStatusClasses } from "@/domain/crm/status-labels";
 import { CalendarGrid, type CalendarColumn, type CalendarEvent } from "@/components/admin/calendar-grid";
@@ -88,8 +89,7 @@ export default async function CalendarPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const user = await getCurrentUser();
-  assertPermission(user, permissions.scheduleRead);
-  if (!user) return null;
+  if (!can(user, permissions.scheduleRead)) return <AccessDenied />;
 
   const settings = await prisma.clinicSettings.findFirst({ select: { timezone: true } });
   const timezone = settings?.timezone ?? "Asia/Chita";

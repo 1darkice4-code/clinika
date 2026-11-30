@@ -8,7 +8,8 @@ import { PageHeader } from "@/components/admin/page-header";
 import { TaskItem } from "@/components/admin/task-item";
 import { Card } from "@/components/ui/card";
 import { getCurrentUser } from "@/domain/auth/auth.service";
-import { assertPermission } from "@/domain/auth/rbac";
+import { AccessDenied } from "@/components/admin/access-denied";
+import { can } from "@/domain/auth/rbac";
 import { canManageTasks } from "@/domain/task/task.service";
 import { toTaskView, taskViewInclude, type TaskView } from "@/domain/task/task-view";
 import { prisma } from "@/lib/prisma";
@@ -52,8 +53,7 @@ export default async function TasksPage({
   searchParams: Promise<{ view?: string; assignee?: string }>;
 }) {
   const user = await getCurrentUser();
-  assertPermission(user, permissions.dashboardRead);
-  if (!user) return null;
+  if (!can(user, permissions.dashboardRead)) return <AccessDenied />;
   const manager = canManageTasks(user);
 
   const params = await searchParams;

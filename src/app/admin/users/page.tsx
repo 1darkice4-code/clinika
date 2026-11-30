@@ -1,13 +1,14 @@
 import { permissions } from "@/config/permissions";
 import { UserCatalog } from "@/components/admin/user-catalog";
 import { getCurrentUser } from "@/domain/auth/auth.service";
-import { assertPermission } from "@/domain/auth/rbac";
+import { AccessDenied } from "@/components/admin/access-denied";
+import { can } from "@/domain/auth/rbac";
 import { formatClinicDateTime } from "@/lib/date-time";
 import { prisma } from "@/lib/prisma";
 
 export default async function UsersPage() {
   const user = await getCurrentUser();
-  assertPermission(user, permissions.usersManage);
+  if (!can(user, permissions.usersManage)) return <AccessDenied />;
 
   const [users, settings] = await Promise.all([
     prisma.user.findMany({

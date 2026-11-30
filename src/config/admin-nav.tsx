@@ -7,13 +7,13 @@ import {
   ClipboardList,
   LayoutDashboard,
   ListChecks,
+  MessageSquareQuote,
   ScrollText,
   Settings,
   ShieldCheck,
   Sparkles,
   Stethoscope,
   Users,
-  WandSparkles,
   Zap
 } from "lucide-react";
 import { permissions, type PermissionCode } from "@/config/permissions";
@@ -53,7 +53,7 @@ export const adminNavGroups: AdminNavGroup[] = [
       { href: "/admin/specialists", label: "Специалисты", icon: Stethoscope, permission: permissions.contentRead },
       { href: "/admin/resources", label: "Аппараты", icon: Zap, permission: permissions.contentRead },
       { href: "/admin/schedule", label: "Расписание", icon: CalendarClock, permission: permissions.scheduleRead },
-      { href: "/admin/content", label: "Контент", icon: WandSparkles, permission: permissions.contentRead }
+      { href: "/admin/reviews", label: "Отзывы", icon: MessageSquareQuote, permission: permissions.contentRead }
     ]
   },
   {

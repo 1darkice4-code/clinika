@@ -7,7 +7,8 @@ import { ListFilters } from "@/components/admin/list-filters";
 import { ServiceCatalog, type ServiceRow } from "@/components/admin/service-catalog";
 import { isUnbookable } from "@/domain/catalog/service-rules";
 import { getCurrentUser } from "@/domain/auth/auth.service";
-import { assertPermission, hasPermission } from "@/domain/auth/rbac";
+import { AccessDenied } from "@/components/admin/access-denied";
+import { can, hasPermission } from "@/domain/auth/rbac";
 import { prisma } from "@/lib/prisma";
 
 const tabs = [
@@ -22,7 +23,7 @@ export default async function AdminServicesPage({
   searchParams: Promise<{ q?: string; category?: string; show?: string }>;
 }) {
   const user = await getCurrentUser();
-  assertPermission(user, permissions.contentRead);
+  if (!can(user, permissions.contentRead)) return <AccessDenied />;
   const canWrite = hasPermission(user, permissions.contentWrite);
 
   const params = await searchParams;
@@ -82,7 +83,6 @@ export default async function AdminServicesPage({
     contraindications: service.contraindications,
     disclaimer: service.disclaimer,
     isActive: service.isActive,
-    isFeatured: service.isFeatured,
     sortOrder: service.sortOrder,
     requiresResourceId: service.requiresResourceId,
     resourceName: service.requiresResource?.name ?? null,
