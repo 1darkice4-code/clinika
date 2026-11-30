@@ -1,4 +1,5 @@
 import type { AppointmentStatus, LeadStatus } from "@prisma/client/index";
+import { leadTransitions } from "@/domain/crm/lead-flow";
 import { ConflictError } from "@/lib/errors";
 
 const appointmentTransitions: Record<AppointmentStatus, AppointmentStatus[]> = {
@@ -10,17 +11,6 @@ const appointmentTransitions: Record<AppointmentStatus, AppointmentStatus[]> = {
   CANCELLED_BY_CLIENT: [],
   CANCELLED_BY_CLINIC: [],
   RESCHEDULED: ["CONFIRMED"]
-};
-
-const leadTransitions: Record<LeadStatus, LeadStatus[]> = {
-  NEW: ["IN_PROGRESS", "SPAM"],
-  IN_PROGRESS: ["NO_CONTACT", "WAITING_FOR_CLIENT", "BOOKED", "DECLINED"],
-  NO_CONTACT: ["IN_PROGRESS"],
-  WAITING_FOR_CLIENT: ["IN_PROGRESS"],
-  BOOKED: ["CLOSED"],
-  DECLINED: ["CLOSED"],
-  SPAM: ["CLOSED"],
-  CLOSED: []
 };
 
 export function assertAppointmentTransition(from: AppointmentStatus, to: AppointmentStatus) {

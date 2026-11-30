@@ -1,41 +1,51 @@
 import Link from "next/link";
-import { Download, Users } from "lucide-react";
+import { Download, UserPlus, Users } from "lucide-react";
 import type { Prisma } from "@prisma/client/index";
 import { permissions } from "@/config/permissions";
+import { ClientFormPanel } from "@/components/admin/client-form-panel";
+import { DataTable, type Column } from "@/components/admin/data-table";
+import { EmptyState } from "@/components/admin/empty-state";
+import { ListFilters } from "@/components/admin/list-filters";
+import { PageHeader } from "@/components/admin/page-header";
+import { Pagination } from "@/components/admin/pagination";
+import { Badge } from "@/components/ui/badge";
 import { getCurrentUser } from "@/domain/auth/auth.service";
 import { assertPermission, hasPermission } from "@/domain/auth/rbac";
-import { normalizePhone } from "@/domain/client/phone";
-import { Badge } from "@/components/ui/badge";
-import { EmptyState } from "@/components/admin/empty-state";
-import { PageHeader } from "@/components/admin/page-header";
-import { DataTable, type Column } from "@/components/admin/data-table";
-import { Pagination } from "@/components/admin/pagination";
-import { SearchForm } from "@/components/admin/search-form";
+import { formatClinicDate } from "@/lib/date-time";
 import { prisma } from "@/lib/prisma";
 
 const PAGE_SIZE = 50;
 
+const visitFilter = { deletedAt: null, status: { notIn: ["CANCELLED_BY_CLIENT", "CANCELLED_BY_CLINIC", "RESCHEDULED"] } } satisfies Prisma.AppointmentWhereInput;
+
 type ClientRow = Prisma.ClientGetPayload<{
-  include: { tags: { include: { tag: true } }; _count: { select: { leads: true; appointments: true } } };
+  include: {
+    tags: { include: { tag: true } };
+    appointments: { select: { startsAtUtc: true } };
+    _count: { select: { appointments: true } };
+  };
 }>;
 
-function buildWhere(query: string): Prisma.ClientWhereInput {
-  const base: Prisma.ClientWhereInput = { deletedAt: null };
+function buildWhere(query: string, tagId?: string): Prisma.ClientWhereInput {
+  const base: Prisma.ClientWhereInput = { deletedAt: null, ...(tagId ? { tags: { some: { tagId } } } : {}) };
   if (!query) return base;
 
-  const or: Prisma.ClientWhereInput[] = [
-    { firstName: { contains: query, mode: "insensitive" } },
-    { lastName: { contains: query, mode: "insensitive" } },
-    { email: { contains: query, mode: "insensitive" } }
-  ];
-
-  // If the query looks like a phone, match against the normalized form too.
-  try {
-    or.push({ normalizedPhone: { contains: normalizePhone(query) } });
-  } catch {
-    const digits = query.replace(/\D/g, "");
-    if (digits.length >= 3) or.push({ normalizedPhone: { contains: digits } });
+  const or: Prisma.ClientWhereInput[] = [{ email: { contains: query, mode: "insensitive" } }];
+  // «Имя Фамилия» ищется по словам в любом порядке.
+  const words = query.split(/\s+/).filter((word) => /\p{L}/u.test(word));
+  if (words.length > 0) {
+    or.push({
+      AND: words.map((word) => ({
+        OR: [
+          { firstName: { contains: word, mode: "insensitive" } },
+          { lastName: { contains: word, mode: "insensitive" } }
+        ]
+      }))
+    });
   }
+  const digits = query.replace(/\D/g, "");
+  const phoneDigits = digits.length > 1 && /^[78]/.test(digits) ? digits.slice(1) : digits;
+  if (phoneDigits.length >= 3) or.push({ normalizedPhone: { contains: phoneDigits } });
 
   return { ...base, OR: or };
 }
@@ -43,44 +53,56 @@ function buildWhere(query: string): Prisma.ClientWhereInput {
 export default async function ClientsPage({
   searchParams
 }: {
-  searchParams: Promise<{ q?: string; page?: string }>;
+  searchParams: Promise<{ q?: string; page?: string; tag?: string }>;
 }) {
   const user = await getCurrentUser();
   assertPermission(user, permissions.clientsRead);
   const canExport = hasPermission(user, permissions.clientsExport);
+  const canWrite = hasPermission(user, permissions.clientsWrite);
 
-  const { q, page: pageParam } = await searchParams;
+  const { q, page: pageParam, tag } = await searchParams;
   const query = (q ?? "").trim();
   const page = Math.max(1, Number(pageParam) || 1);
-  const where = buildWhere(query);
+  const where = buildWhere(query, tag);
 
-  const [clients, total] = await Promise.all([
+  const [clients, total, tags, settings] = await Promise.all([
     prisma.client.findMany({
       where,
       orderBy: { createdAt: "desc" },
       skip: (page - 1) * PAGE_SIZE,
       take: PAGE_SIZE,
-      include: { tags: { include: { tag: true } }, _count: { select: { leads: true, appointments: true } } }
+      include: {
+        tags: { include: { tag: true } },
+        appointments: { where: visitFilter, orderBy: { startsAtUtc: "desc" }, take: 1, select: { startsAtUtc: true } },
+        _count: { select: { appointments: { where: visitFilter } } }
+      }
     }),
-    prisma.client.count({ where })
+    prisma.client.count({ where }),
+    prisma.tag.findMany({ where: { clients: { some: {} } }, orderBy: { name: "asc" } }),
+    prisma.clinicSettings.findFirst({ select: { timezone: true } })
   ]);
+  const timezone = settings?.timezone ?? "Asia/Chita";
+  const now = new Date();
 
   const columns: Column<ClientRow>[] = [
     {
       key: "name",
-      header: "Имя",
-      className: "font-medium",
+      header: "Клиент",
       cell: (client) => (
-        <Link href={`/admin/clients/${client.id}`} className="text-primary hover:underline">
-          {client.firstName} {client.lastName ?? ""}
+        <Link href={`/admin/clients/${client.id}`} className="font-medium hover:underline">
+          {`${client.firstName} ${client.lastName ?? ""}`.trim()}
         </Link>
       )
     },
-    { key: "phone", header: "Телефон", className: "whitespace-nowrap", cell: (client) => client.phone },
     {
-      key: "email",
-      header: "Email",
-      cell: (client) => client.email ?? <span className="text-muted-foreground">—</span>
+      key: "phone",
+      header: "Телефон",
+      className: "whitespace-nowrap",
+      cell: (client) => (
+        <a href={`tel:${client.phone.replace(/[^\d+]/g, "")}`} className="hover:underline">
+          {client.phone}
+        </a>
+      )
     },
     {
       key: "tags",
@@ -94,58 +116,101 @@ export default async function ClientsPage({
         </div>
       )
     },
-    { key: "leads", header: "Заявки", align: "right", className: "tabular-nums", cell: (client) => client._count.leads },
     {
       key: "appointments",
-      header: "Записи",
+      header: "Записей",
       align: "right",
       className: "tabular-nums",
       cell: (client) => client._count.appointments
     },
     {
+      key: "last",
+      header: "Последняя запись",
+      className: "whitespace-nowrap",
+      cell: (client) => {
+        const last = client.appointments[0]?.startsAtUtc;
+        if (!last) return <span className="text-muted-foreground">—</span>;
+        return (
+          <span>
+            {formatClinicDate(last, timezone)}
+            {last > now && <span className="ml-2 text-xs text-emerald-600">предстоит</span>}
+          </span>
+        );
+      }
+    },
+    {
       key: "created",
-      header: "Создан",
+      header: "В базе с",
       className: "whitespace-nowrap text-muted-foreground",
-      cell: (client) => client.createdAt.toLocaleDateString("ru-RU")
+      cell: (client) => formatClinicDate(client.createdAt, timezone)
     }
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <PageHeader
         icon={Users}
         title="Клиенты"
-        description={`Всего: ${total}`}
+        description={`Найдено: ${total}`}
         actions={
-          canExport && (
-            <a
-              href="/api/admin/export/clients"
-              className="inline-flex h-10 items-center gap-2 rounded-md border bg-card px-3.5 text-sm font-medium transition hover:bg-muted"
-            >
-              <Download className="h-4 w-4" />
-              Экспорт CSV
-            </a>
-          )
+          <>
+            {canExport && (
+              <a
+                href="/api/admin/export/clients"
+                className="inline-flex h-10 items-center gap-2 rounded-md border bg-card px-3.5 text-sm font-medium transition hover:bg-muted"
+              >
+                <Download className="h-4 w-4" />
+                Экспорт CSV
+              </a>
+            )}
+            {canWrite && (
+              <ClientFormPanel
+                triggerVariant="primary"
+                trigger={
+                  <>
+                    <UserPlus className="h-4 w-4" />
+                    Новый клиент
+                  </>
+                }
+              />
+            )}
+          </>
         }
       />
 
-      <SearchForm action="/admin/clients" defaultValue={query} placeholder="Имя, телефон или email" />
+      <ListFilters
+        basePath="/admin/clients"
+        values={{ q: query || undefined, tag }}
+        fields={[
+          { kind: "search", name: "q", placeholder: "Имя, телефон или email" },
+          ...(tags.length > 0
+            ? [
+                {
+                  kind: "select" as const,
+                  name: "tag",
+                  label: "Все теги",
+                  options: tags.map((item) => ({ value: item.id, label: item.name }))
+                }
+              ]
+            : [])
+        ]}
+      />
 
       {clients.length === 0 ? (
         <EmptyState
           icon={Users}
-          title={query ? "Ничего не найдено" : "Клиентов пока нет"}
-          description={query ? "Измените запрос поиска." : "Они появятся после первой заявки или записи."}
+          title={query || tag ? "Ничего не найдено" : "Клиентов пока нет"}
+          description={query || tag ? "Измените запрос или сбросьте фильтры." : "Добавьте первого клиента кнопкой «Новый клиент»."}
         />
       ) : (
         <>
-          <DataTable columns={columns} rows={clients} getRowKey={(client) => client.id} minWidth={900} />
+          <DataTable columns={columns} rows={clients} getRowKey={(client) => client.id} minWidth={860} />
           <Pagination
             page={page}
             pageSize={PAGE_SIZE}
             total={total}
             basePath="/admin/clients"
-            params={{ q: query }}
+            params={{ q: query, tag }}
           />
         </>
       )}

@@ -49,16 +49,16 @@ export async function getAdminSlots(input: z.infer<typeof adminSlotQuerySchema>)
   );
 }
 
+export const newClientSchema = z.object({
+  firstName: clientNameSchema,
+  lastName: z.string().trim().max(80).optional(),
+  phone: phoneSchema
+});
+
 export const createAdminAppointmentSchema = z
   .object({
     clientId: z.string().min(1).optional(),
-    newClient: z
-      .object({
-        firstName: clientNameSchema,
-        lastName: z.string().trim().max(80).optional(),
-        phone: phoneSchema
-      })
-      .optional(),
+    newClient: newClientSchema.optional(),
     serviceId: z.string().min(1),
     specialistId: z.string().min(1).optional(),
     startsAtUtc: z.string().datetime(),
@@ -80,7 +80,11 @@ export function isOverlapViolation(error: unknown): boolean {
   );
 }
 
-async function resolveClient(tx: Prisma.TransactionClient, input: CreateAdminAppointmentInput) {
+/** Существующий клиент по id либо поиск/создание по телефону (имя не затирается). */
+export async function resolveClient(
+  tx: Prisma.TransactionClient,
+  input: { clientId?: string; newClient?: z.infer<typeof newClientSchema> }
+) {
   if (input.clientId) {
     const client = await tx.client.findFirst({ where: { id: input.clientId, deletedAt: null } });
     if (!client) throw new NotFoundError("Клиент не найден");
@@ -88,7 +92,6 @@ async function resolveClient(tx: Prisma.TransactionClient, input: CreateAdminApp
   }
   const draft = input.newClient!;
   const normalizedPhone = normalizePhone(draft.phone);
-  // Клиент с таким телефоном уже есть — используем его карточку и не затираем имя.
   const existing = await tx.client.findUnique({ where: { normalizedPhone } });
   if (existing) {
     if (existing.deletedAt) {
